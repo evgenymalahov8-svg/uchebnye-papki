@@ -419,6 +419,8 @@ h1{font-size:26px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
 
 /* режимы обучения */
 .qhome{margin-top:48px}.qhome .qnav{margin:0}
+.atl{position:relative;margin:4px 0 8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.atl canvas{display:block;max-width:100%;height:auto;border-radius:10px;border:2px solid var(--ink);cursor:zoom-in;background:#eee;min-height:60px}.atl.qimg{border:0;max-height:none}.atl.qimg canvas{max-height:420px;width:auto}.atl.big{position:fixed;inset:0;z-index:99;background:rgba(10,10,10,.92);display:flex;align-items:center;justify-content:center;margin:0;padding:8px}.atl.big canvas{max-width:100%;max-height:100%;width:auto;cursor:zoom-out;border:0}.atlph{padding:14px;border:2px dashed var(--ink);border-radius:10px;font-size:.9rem;opacity:.75}.atlock{display:flex;flex-direction:column;gap:8px;padding:14px;border:2px solid var(--ink);border-radius:12px;background:var(--card,transparent)}.atlrow{display:flex;gap:8px;flex-wrap:wrap}.atlcode{flex:1;min-width:140px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit;background:transparent;color:inherit}
+.qimg{display:block;max-width:100%;max-height:420px;margin:6px 0 10px;border-radius:10px;border:2px solid var(--ink)}
 .qnav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 0 14px}
 .qnav::-webkit-scrollbar{display:none}
 .qn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border:2px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:700 14px var(--tf);text-decoration:none;box-shadow:0 2px 0 var(--ink);white-space:nowrap}
@@ -645,6 +647,7 @@ function md(t,dy){const L=esc(t||'').split('\n');let h='',ul=false,op=false;cons
  for(const raw of L){const l=raw.trim();if(/^[-•] /.test(l)){sec();if(!ul){h+='<ul>';ul=true}h+='<li>'+inl(l.slice(2))+'</li>';continue}
   if(ul){h+='</ul>';ul=false}if(!l)continue;
   if(dy&&l.startsWith('# ')){if(op)h+='</section>';op=false}sec();
+  const am=l.match(/^\[\[atlas:(ay\d{1,2}-\d{2}a)(?:\|(.*?))?\]\]$/);if(am){h+=`<figure class="pic atlf">${atlBox(am[1])}${am[2]?`<figcaption>${inl(am[2])}</figcaption>`:''}</figure>`;continue}
   const sm=l.match(/^\[\[slide:([a-z]{2}\d{1,2}-\d{2}[a-z])(?:\|(.*?))?\]\]$/);if(sm){h+=`<figure class="pic slide"><a href="slides/${sm[1]}.jpg" target="_blank" rel="noopener" title="Открыть крупно"><img src="slides/${sm[1]}.jpg" alt="${sm[2]||'Рисунок из презентации'}" loading="lazy" decoding="async"></a>${sm[2]?`<figcaption>${inl(sm[2])}</figcaption>`:''}</figure>`;continue}
   const pm=l.match(picRe);if(pm){if(PICS.has(pm[1]))h+=`<figure class="pic"><a href="pics/${pm[1]}.svg" target="_blank" rel="noopener" title="Открыть крупно"><img src="pics/${pm[1]}.svg" alt="${pm[2]||'Схема'}" loading="lazy" decoding="async" width="740"></a>${pm[2]?`<figcaption>${inl(pm[2])}</figcaption>`:''}</figure>`;continue}
   if(l.startsWith('## '))h+='<h4>'+inl(l.slice(3))+'</h4>';else if(l.startsWith('# '))h+='<h3>'+inl(l.slice(2))+'</h3>';else if(/^[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ0-9 ,.:;–—()«»\-]{4,90}$/.test(l)&&/[A-ZА-ЯЁ]{3}/.test(l))h+='<p class="caps"><mark class="hl">'+l+'</mark></p>';else h+='<p>'+inl(l)+'</p>'}
@@ -656,7 +659,7 @@ function taskHtml(k,i){const a=S.ans[k.id];let body='',fb='';
   if(a)fb=`<div class="fb ${a.j===k.correct?'ok':'bad'}" data-fx="${esc(k.id)}">${a.j===k.correct?'Верно!':'Не совсем. Правильный ответ отмечен зелёным.'}${k.explain?' '+esc(k.explain):''}<div class="acts"><button class="btn sm" data-act="retry" data-id="${esc(k.id)}">Решить заново</button></div></div>`}
  else{body=a?`<p class="note">Твой ответ: ${esc(a.text||'—')}</p>`:`<form class="open" data-id="${esc(k.id)}"><input id="ans-${esc(k.id)}" placeholder="Твой ответ" autocomplete="off"><button class="btn">Проверить</button></form>`;
   if(a)fb=`<div class="fb ${a.ok?'ok':'bad'}" data-fx="${esc(k.id)}">${a.ok?'Верно!':'Сверь с ответом:'} <b>${esc(k.answer)}</b>${k.explain?'<br>'+esc(k.explain):''}<div class="acts">${a.ok?'':`<button class="btn sm" data-act="credit" data-id="${esc(k.id)}">Мой ответ по смыслу такой же</button>`}<button class="btn sm" data-act="retry" data-id="${esc(k.id)}">Решить заново</button></div></div>`}
- return `<article class="task"><div class="tn">№${i+1}</div><p class="q">${esc(k.q)}</p>${body}${fb}${k.ai?'':`<div class="tfoot w"><button class="btn sm ghost" data-act="edit-task" data-id="${esc(k.id)}">Изменить</button></div>`}</article>`}
+ return `<article class="task"><div class="tn">№${i+1}</div><p class="q">${esc(k.q)}</p>${k.img?(/^ay/.test(k.img)?atlBox(k.img,'qimg'):`<img class="qimg" src="slides/${esc(k.img)}.jpg" alt="Фото препарата" loading="lazy">`):''}${body}${fb}${k.ai?'':`<div class="tfoot w"><button class="btn sm ghost" data-act="edit-task" data-id="${esc(k.id)}">Изменить</button></div>`}</article>`}
 
 function vTopic(id){const t=S.topics.get(id);if(!t)return notFound();const ks=tasksOf(id),cs=cardsOf(id);
  const tabs=[['learn','Урок'],['notes','Конспект'],['oral','Устный ответ'],['work','Тест ('+ks.length+')'],['book','Тетрадь'],['cards','Карточки ('+cs.length+')'],['mine','Мои заметки']];
@@ -703,7 +706,7 @@ function render(){const a=document.activeElement;if(a&&$('#view').contains(a)&&(
  else if(r.v==='folder')h=vFolder(r.id);else if(r.v==='topic')h=vTopic(r.id);else if(r.v==='exam')h=vExam(r.key);else if(r.v==='practice')h=vPractice(r.key,r.id);else if(r.v==='review')h=vReview(location.hash||'all',reviewSrc(r));else h=vHome();
  if(S.state==='slow')h='<div class="wrap"><p class="note">Хранилище пока не отвечает, данные могут быть неполными.</p></div>'+h;
  if(r.v!=='review'&&r.v!=='express'&&!(r.v==='sim'&&S.sim&&!S.sim.done)&&S.state!=='nodb'){const q=qnav(),A='<section class="sec" style="margin-top:56px"><h2 class="ctitle">Содержание';h=(r.v==='home'&&h.includes(A))?h.replace(A,'<div class="qhome">'+q+'</div>'+A):h.includes('<div class="wrap">')?h.replace('<div class="wrap">','<div class="wrap">'+q):q+h}
- document.body.classList.add('lk');$('#view').className='band '+(r.v==='home'&&S.q.trim().length<2?'v-home':'v-page');$('#view').innerHTML=h;if(r.v==='topic'&&S.tab==='notes')applyHl(r.id);
+ document.body.classList.add('lk');$('#view').className='band '+(r.v==='home'&&S.q.trim().length<2?'v-home':'v-page');$('#view').innerHTML=h;atlFill();if(r.v==='topic'&&S.tab==='notes')applyHl(r.id);
  const fl=$('.flip[data-to]');if(fl){fl.getBoundingClientRect();requestAnimationFrame(()=>fl.classList.toggle('on',fl.dataset.to==='1'))}
  if(S.rv){S.rv.anim=0;S.rv.enter=0}if(S.fx){const f=document.querySelector(`[data-fx="${CSS.escape(S.fx)}"]`);if(f)f.classList.add('fxin');S.fx=null}}
 let rq=0;const schedule=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(render)};
@@ -772,7 +775,7 @@ S.ai=undefined;S.sample=null;S.tut={};S.gl={};S.gen={};
 const aiOff=c=>['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c);
 const aiMsg=c=>c==='rate_limited'?'Слишком много запросов или закончился лимит. Попробуй чуть позже.':c==='session_expired'?'Нужно заново войти в Claude.':c==='refused'?'Claude не стал отвечать на это. Попробуй сформулировать иначе.':'Не получилось получить ответ. Попробуй ещё раз.';
 function topicCtx(t){const path=pathOf(t.folder).map(f=>f.name).join(' / ');const cs=cardsOf(t.id).map(c=>`- ${c.front}: ${c.back}`).join('\n').slice(0,3000);const ks=tasksOf(t.id).map(k=>'- '+k.q).join('\n').slice(0,2000);
- const pics=[];const notes=String(t.notes||'').split('\n').map(l=>{if(/^\s*\[\[slide:/.test(l))return '';const m=l.trim().match(picRe);if(!m)return l;if(PICS.has(m[1]))pics.push([m[1],m[2]||'']);return m[2]?'(Схема: '+m[2]+')':''}).join('\n');
+ const pics=[];const notes=String(t.notes||'').split('\n').map(l=>{if(/^\s*\[\[(slide|atlas):/.test(l))return '';const m=l.trim().match(picRe);if(!m)return l;if(PICS.has(m[1]))pics.push([m[1],m[2]||'']);return m[2]?'(Схема: '+m[2]+')':''}).join('\n');
  return {path,pics,mat:notes.slice(0,14000)+(cs?'\n\nКарточки темы:\n'+cs:'')+(ks?'\n\nВопросы темы:\n'+ks:'')}}
 function rules(t){const c=topicCtx(t);return `Ты — терпеливый и доброжелательный репетитор студента-медика 1 курса. Веди урок по теме «${t.title}» (предмет: ${c.path}). Опирайся на материалы ниже и на общепринятые учебные знания. Не выдумывай факты; если в чём-то не уверен, так и скажи.
 
@@ -1140,7 +1143,7 @@ function simStart(){const z=S.simSet;let pool=simPool();pool=z.order==='weak'?po
 function vSimRun(){const R=S.sim;const k=getTask(R.ids[R.i]);const a=R.ans[R.ids[R.i]];const left=R.ids.filter(id=>R.ans[id]==null).length;
  return `<div class="wrap"><div class="exhead"><b>${esc(R.label)}</b><span class="clock" data-t0="${R.start}" data-dur="${R.dur}">${fmtSec(R.dur-Math.floor((Date.now()-R.start)/1000))}</span></div>
  <div class="simgrid">${R.ids.map((id,i)=>`<button class="${i===R.i?'c':''} ${R.ans[id]!=null?'a':R.skip[id]?'s':''}" data-act="sim-to" data-i="${i}" aria-label="Вопрос ${i+1}">${i+1}</button>`).join('')}</div>
- ${k?`<article class="task"><div class="tn">№${R.i+1}</div><p class="q">${esc(k.q)}</p>${k.kind==='choice'?`<div class="opts">${(k.options||[]).map((o,j)=>`<button class="opt ${a&&a.j===j?'sel':''}" data-act="sim-pick" data-j="${j}" aria-pressed="${!!(a&&a.j===j)}">${esc(o)}</button>`).join('')}</div>`:`<input class="simopen" data-simopen="${esc(k.id)}" value="${esc(a?a.text:'')}" placeholder="Твой ответ" autocomplete="off">`}</article>`:'<p class="note">Вопрос удалён из базы.</p>'}
+ ${k?`<article class="task"><div class="tn">№${R.i+1}</div><p class="q">${esc(k.q)}</p>${k.img?(/^ay/.test(k.img)?atlBox(k.img,'qimg'):`<img class="qimg" src="slides/${esc(k.img)}.jpg" alt="Фото препарата" loading="lazy">`):''}${k.kind==='choice'?`<div class="opts">${(k.options||[]).map((o,j)=>`<button class="opt ${a&&a.j===j?'sel':''}" data-act="sim-pick" data-j="${j}" aria-pressed="${!!(a&&a.j===j)}">${esc(o)}</button>`).join('')}</div>`:`<input class="simopen" data-simopen="${esc(k.id)}" value="${esc(a?a.text:'')}" placeholder="Твой ответ" autocomplete="off">`}</article>`:'<p class="note">Вопрос удалён из базы.</p>'}
  <div class="acts" style="margin-top:14px">${R.i?'<button class="btn" data-act="sim-nav" data-d="-1">← Назад</button>':''}<button class="btn" data-act="sim-skip">Пропустить</button><button class="btn pri" data-act="sim-nav" data-d="1">${R.i+1<R.ids.length?'Дальше →':'К первому'}</button><button class="btn ${left?'':'pri'}" data-act="sim-end">${S.simSure?'Точно завершить? Без ответа: '+left:'Завершить'}</button></div>
  <p class="note">Отвечено ${R.ids.length-left} из ${R.ids.length}. Ответы можно менять до завершения.</p></div>`}
 function simGrade(R){return R.ids.map(id=>{const k=getTask(id),a=R.ans[id];if(!k)return null;const ok=a!=null&&(k.kind==='choice'?a.j===k.correct:!!norm(a.text)&&norm(a.text)===norm(k.answer));return{k,a,ok}}).filter(Boolean)}
@@ -1242,12 +1245,12 @@ async function fbInit(){if(S.fb.state!=='off')return;S.fb.state='load';const G='
   const app=AP.initializeApp(FB);const auth=AU.getAuth(app);const db=FS.getFirestore(app);S.fb.m={AU,FS,auth,db};
   AU.onAuthStateChanged(auth,async u=>{if(!u){try{await AU.signInAnonymously(auth)}catch(e){S.fb.state='err';S.fb.err=e&&e.code||'auth';schedule()}return}
    S.fb.user={uid:u.uid,isAnonymous:u.isAnonymous,name:u.displayName||'',email:u.email||''};await fbPull(u.uid);S.fb.state='on';
-   pRef={set:o=>FS.setDoc(FS.doc(db,'progress',u.uid),{data:JSON.stringify(o),at:Date.now(),v:1})};saveP();schedule()})}
+   pRef={set:o=>FS.setDoc(FS.doc(db,'progress',u.uid),{data:JSON.stringify(o),at:Date.now(),v:1})};saveP();schedule();atlCheck()})}
  catch(e){S.fb.state='err';S.fb.err='load';schedule()}}
 async function fbPull(uid){const {FS,db}=S.fb.m;try{const s=await FS.getDoc(FS.doc(db,'progress',uid));if(s.exists()){const r=JSON.parse(s.data().data||'{}');mergeP(r);fixP();saveLocal()}S.fb.err=''}catch(e){S.fb.err=e&&e.code||'read'}}
 async function fbLogin(){const m=S.fb.m;if(!m)return;const {AU,auth}=m;const prov=new AU.GoogleAuthProvider();
  try{if(auth.currentUser&&auth.currentUser.isAnonymous)await AU.linkWithPopup(auth.currentUser,prov);else await AU.signInWithPopup(auth,prov);
-  const u=auth.currentUser;S.fb.user={uid:u.uid,isAnonymous:u.isAnonymous,name:u.displayName||'',email:u.email||''};toast('Вход выполнен, прогресс сохраняется в твой аккаунт');render()}
+  const u=auth.currentUser;S.fb.user={uid:u.uid,isAnonymous:u.isAnonymous,name:u.displayName||'',email:u.email||''};toast('Вход выполнен, прогресс сохраняется в твой аккаунт');render();atlCheck()}
  catch(e){const c=e&&e.code;
   if(c==='auth/credential-already-in-use'||c==='auth/email-already-in-use'){const cr=AU.GoogleAuthProvider.credentialFromError(e);if(cr){try{await AU.signInWithCredential(auth,cr);toast('Вход выполнен, прогресс с этого устройства объединён с аккаунтом')}catch(x){toast('Не получилось войти, попробуй ещё раз')}}}
   else if(c==='auth/popup-blocked')toast('Браузер заблокировал окно входа — разреши всплывающие окна для сайта');
@@ -1260,6 +1263,49 @@ function fbBox(){if(!S.static)return '';const F=S.fb;
  const u=F.user||{};return `<div class="genbox"><div><b>${u.isAnonymous?'Прогресс сохраняется в облаке анонимно':'Ты вошла как '+esc(u.name||u.email)}</b><span class="note">${u.isAnonymous?'Регистрация не нужна, но без входа прогресс привязан к этому браузеру. Войди через Google, чтобы видеть его на всех устройствах.':'Прогресс общий для всех устройств, где ты вошла через этот Google-аккаунт.'}${F.err?' Последняя загрузка не удалась: '+esc(F.err)+'.':''}</span></div>
  ${u.isAnonymous?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':'<button class="btn" data-act="fb-out">Выйти</button>'}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='fb-in')fbLogin();else if(b.dataset.act==='fb-out')fbLogout()});
+/* atlas: закрытые фото (на открытом сайте — шифр AES-GCM, ключ выдаёт Firestore участникам группы) */
+const ATL={raw:'',key:null,err:'',busy:false};const ATL_BASE='atlas/';
+try{ATL.raw=localStorage.getItem('atlK')||''}catch(e){}
+const atlCache=new Map(),atlPk={},ATL_PACK={"1":0,"2":0,"3":0,"4":1,"5":1,"6":1,"7":1,"8":2,"9":2,"10":2,"11":2,"12":3,"13":3,"14":3,"15":4,"16":4,"17":4,"18":4,"19":5};
+function atlBox(id,cls){return `<div class="atl ${cls||''}" data-a="${esc(id)}"><canvas aria-label="Фото препарата"></canvas></div>`}
+async function atlImg(id){if(atlCache.has(id))return atlCache.get(id);let p;
+ if(!S.static)p=(async()=>{const n=ATL_PACK[(id.match(/^ay(\d+)-/)||[])[1]];if(n==null)throw 'net';
+  if(!atlPk[n])atlPk[n]=fetch('atlas/p'+n+'.jpg').then(r=>{if(!r.ok)throw 'net';return r.arrayBuffer()}).then(ab=>{const hl=new DataView(ab).getUint32(0,true);return {ab,o:4+hl,h:JSON.parse(new TextDecoder().decode(new Uint8Array(ab,4,hl)))}});
+  let P;try{P=await atlPk[n]}catch(e){delete atlPk[n];throw 'net'}const e=P.h[id];if(!e)throw 'net';const bl=new Blob([new Uint8Array(P.ab,P.o+e[0],e[1])],{type:'image/jpeg'});
+  return 'createImageBitmap' in window?await createImageBitmap(bl):await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej('net');im.src=URL.createObjectURL(bl)})})();
+ else p=(async()=>{if(!ATL.key){if(!ATL.raw)throw 'nokey';const r=Uint8Array.from(atob(ATL.raw),c=>c.charCodeAt(0));ATL.key=await crypto.subtle.importKey('raw',r,'AES-GCM',false,['decrypt'])}
+  const r=await fetch(ATL_BASE+id+'.bin');if(!r.ok)throw 'net';const b=new Uint8Array(await r.arrayBuffer());let d;
+  try{d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},ATL.key,b.slice(12))}catch(e){throw 'badkey'}
+  const bl=new Blob([d],{type:'image/jpeg'});return 'createImageBitmap' in window?await createImageBitmap(bl):await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej('net');im.src=URL.createObjectURL(bl)})})();
+ atlCache.set(id,p);p.catch(()=>atlCache.delete(id));return p}
+function atlDraw(c,im){const w=im.width,h=im.height;c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0);if(!S.static)return;
+ const u=S.fb&&S.fb.user||{};const t=(u.email||u.name||'115 пед')+' · только для учёбы';x.save();x.font=`600 ${Math.round(w/36)}px system-ui,sans-serif`;x.translate(w/2,h/2);x.rotate(-0.4);const tw=x.measureText(t).width+w/8;
+ for(let yy=-h;yy<h;yy+=w/7)for(let xx=-w-((yy/(w/7))%2?tw/2:0);xx<w;xx+=tw){x.fillStyle='rgba(255,255,255,.22)';x.fillText(t,xx,yy);x.fillStyle='rgba(0,0,0,.16)';x.fillText(t,xx+1,yy+1)}x.restore()}
+function atlLock(first){if(!first)return '<div class="atlph">Фото — для участников группы</div>';const F=S.fb||{},u=F.user;
+ const st=F.state!=='on'?'<p class="note">Подключаюсь…</p>':(!u||u.isAnonymous)?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':`<div class="atlrow"><input class="atlcode" placeholder="Код группы" autocomplete="off" aria-label="Код группы"><button class="btn pri" data-act="atl-join">Открыть фото</button></div>`;
+ return `<div class="atlock"><b>Фото атласа видны только участникам группы</b><span class="note">Книга защищена авторским правом, поэтому фото открываются после входа через Google и кода группы (код — у старосты/в чате группы). Подписи и функции ниже доступны всем.</span>${st}${ATL.err?`<p class="fb bad">${esc(ATL.err)}</p>`:''}</div>`}
+let atlIO=null;
+function atlFill(){const els=[...document.querySelectorAll('.atl[data-a]:not(.done)')];if(!els.length)return;
+ if(S.static&&!ATL.raw){els.forEach((e,i)=>{e.classList.add('done','lk');e.innerHTML=atlLock(i===0)});return}
+ if(!atlIO&&'IntersectionObserver' in window)atlIO=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){atlIO.unobserve(en.target);atlOne(en.target)}}),{rootMargin:'800px 0px'});
+ els.forEach(e=>{e.classList.add('done');atlIO?atlIO.observe(e):atlOne(e)})}
+async function atlOne(e){const c=e.querySelector('canvas');if(!c)return;try{atlDraw(c,await atlImg(e.dataset.a))}catch(x){
+ if(x==='badkey'||x==='nokey'){ATL.raw='';ATL.key=null;try{localStorage.removeItem('atlK')}catch(_){}ATL.err=x==='badkey'?'Ключ фото устарел — введи код группы ещё раз':'';atlCache.clear();schedule()}
+ else e.innerHTML='<div class="atlph">Фото не загрузилось — проверь интернет</div>'}}
+async function atlGetKey(){const {FS,db}=S.fb.m;const s=await FS.getDoc(FS.doc(db,'atlas','key'));if(!s.exists()||!s.data().k)throw {code:'nokey'};const k=s.data().k;
+ if(k!==ATL.raw){ATL.raw=k;ATL.key=null;atlCache.clear();try{localStorage.setItem('atlK',k)}catch(_){}}ATL.err=''}
+async function atlCheck(){const F=S.fb,u=F&&F.user;if(!S.static||!F.m||!u||u.isAnonymous)return;
+ try{await atlGetKey();schedule()}catch(e){if(ATL.raw&&e&&e.code==='permission-denied'){ATL.raw='';ATL.key=null;atlCache.clear();try{localStorage.removeItem('atlK')}catch(_){}schedule()}}}
+async function atlJoin(){const F=S.fb,u=F.user;if(!F.m||!u||u.isAnonymous){fbLogin();return}const inp=$('.atlcode');const code=(inp&&inp.value||'').trim();if(!code){ATL.err='Введи код группы';render();return}
+ if(ATL.busy)return;ATL.busy=true;const {FS,db}=F.m;
+ try{await FS.setDoc(FS.doc(db,'members',u.uid),{code,email:u.email||'',name:u.name||'',at:Date.now()});await atlGetKey();toast('Фото атласа открыты')}
+ catch(e){const c=e&&e.code;ATL.err=c==='permission-denied'?'Код не подошёл':c==='nokey'?'Ключ ещё не настроен в Firebase':'Не получилось: '+(c||'ошибка сети')}
+ ATL.busy=false;if(inp)inp.blur();render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="atl-join"]');if(b)atlJoin();const c=e.target.closest('.atl canvas');if(c&&c.width)c.closest('.atl').classList.toggle('big')});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('atlcode'))atlJoin();if(e.key==='Escape'){const b=$('.atl.big');if(b)b.classList.remove('big')}});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.atl'))e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('.atl'))e.preventDefault()});
+
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&S.fb.state==='on'&&S.fb.user){await fbPull(S.fb.user.uid);schedule()}else if(document.visibilityState==='hidden'&&pRef)flushP()});
 addEventListener('online',()=>{if(pRef)flushP()});
 

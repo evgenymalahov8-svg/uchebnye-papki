@@ -413,6 +413,8 @@ h1{font-size:26px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
 
 /* режимы обучения */
 .qhome{margin-top:48px}.qhome .qnav{margin:0}
+.atl{position:relative;margin:4px 0 8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.atl canvas{display:block;max-width:100%;height:auto;border-radius:10px;border:2px solid var(--ink);cursor:zoom-in;background:#eee;min-height:60px}.atl.qimg{border:0;max-height:none}.atl.qimg canvas{max-height:420px;width:auto}.atl.big{position:fixed;inset:0;z-index:99;background:rgba(10,10,10,.92);display:flex;align-items:center;justify-content:center;margin:0;padding:8px}.atl.big canvas{max-width:100%;max-height:100%;width:auto;cursor:zoom-out;border:0}.atlph{padding:14px;border:2px dashed var(--ink);border-radius:10px;font-size:.9rem;opacity:.75}.atlock{display:flex;flex-direction:column;gap:8px;padding:14px;border:2px solid var(--ink);border-radius:12px;background:var(--card,transparent)}.atlrow{display:flex;gap:8px;flex-wrap:wrap}.atlcode{flex:1;min-width:140px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit;background:transparent;color:inherit}
+.qimg{display:block;max-width:100%;max-height:420px;margin:6px 0 10px;border-radius:10px;border:2px solid var(--ink)}
 .qnav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 0 14px}
 .qnav::-webkit-scrollbar{display:none}
 .qn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border:2px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:700 14px var(--tf);text-decoration:none;box-shadow:0 2px 0 var(--ink);white-space:nowrap}
