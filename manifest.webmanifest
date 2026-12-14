@@ -1,0 +1,1 @@
+{"name": "Учебные папки", "short_name": "Учёба", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#2656c8", "theme_color": "#2b5fd9", "lang": "ru", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}, {"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]}
