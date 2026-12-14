@@ -1266,15 +1266,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 /* atlas: закрытые фото (на открытом сайте — шифр AES-GCM, ключ выдаёт Firestore участникам группы) */
 const ATL={raw:'',key:null,err:'',busy:false};const ATL_BASE='atlas/';
 try{ATL.raw=localStorage.getItem('atlK')||''}catch(e){}
-const atlCache=new Map(),atlPk={},ATL_PACK={"1":0,"2":0,"3":0,"4":1,"5":1,"6":1,"7":1,"8":2,"9":2,"10":2,"11":2,"12":3,"13":3,"14":3,"15":4,"16":4,"17":4,"18":4,"19":5};
+const atlCache=new Map(),atlPk={},ATL_PACK={"1":0,"2":0,"3":0,"4":1,"5":1,"6":2,"7":2,"8":2,"9":2,"10":3,"11":3,"12":3,"13":3,"14":4,"15":4,"16":5,"17":5,"18":5,"19":5};
 function atlBox(id,cls){return `<div class="atl ${cls||''}" data-a="${esc(id)}"><canvas aria-label="Фото препарата"></canvas></div>`}
 async function atlImg(id){if(atlCache.has(id))return atlCache.get(id);let p;
  if(!S.static)p=(async()=>{const n=ATL_PACK[(id.match(/^ay(\d+)-/)||[])[1]];if(n==null)throw 'net';
-  if(!atlPk[n])atlPk[n]=fetch('atlas/p'+n+'.jpg').then(r=>{if(!r.ok)throw 'net';return r.arrayBuffer()}).then(ab=>{const hl=new DataView(ab).getUint32(0,true);return {ab,o:4+hl,h:JSON.parse(new TextDecoder().decode(new Uint8Array(ab,4,hl)))}});
+  if(!atlPk[n])atlPk[n]=fetch('atlas/p'+n+'.jpg?v=2').then(r=>{if(!r.ok)throw 'net';return r.arrayBuffer()}).then(ab=>{const hl=new DataView(ab).getUint32(0,true);return {ab,o:4+hl,h:JSON.parse(new TextDecoder().decode(new Uint8Array(ab,4,hl)))}});
   let P;try{P=await atlPk[n]}catch(e){delete atlPk[n];throw 'net'}const e=P.h[id];if(!e)throw 'net';const bl=new Blob([new Uint8Array(P.ab,P.o+e[0],e[1])],{type:'image/jpeg'});
   return 'createImageBitmap' in window?await createImageBitmap(bl):await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej('net');im.src=URL.createObjectURL(bl)})})();
  else p=(async()=>{if(!ATL.key){if(!ATL.raw)throw 'nokey';const r=Uint8Array.from(atob(ATL.raw),c=>c.charCodeAt(0));ATL.key=await crypto.subtle.importKey('raw',r,'AES-GCM',false,['decrypt'])}
-  const r=await fetch(ATL_BASE+id+'.bin');if(!r.ok)throw 'net';const b=new Uint8Array(await r.arrayBuffer());let d;
+  const r=await fetch(ATL_BASE+id+'.bin?v=2');if(!r.ok)throw 'net';const b=new Uint8Array(await r.arrayBuffer());let d;
   try{d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},ATL.key,b.slice(12))}catch(e){throw 'badkey'}
   const bl=new Blob([d],{type:'image/jpeg'});return 'createImageBitmap' in window?await createImageBitmap(bl):await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej('net');im.src=URL.createObjectURL(bl)})})();
  atlCache.set(id,p);p.catch(()=>atlCache.delete(id));return p}
