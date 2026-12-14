@@ -639,7 +639,7 @@ function vFolder(id){const f=S.folders.get(id);if(!f)return notFound();const sub
  ${sub.length?`<div class="sec"><div class="shelf">${sub.map(folderCard).join('')}</div></div>`:''}
  <div class="sec">${sub.length?'<h2>Темы</h2>':''}${list}</div></div>`}
 
-const PICS=new Set(["brain-vesicles", "endocrine-genes", "endocrine-origins", "gut-regions", "heart-dev", "immune", "kidney", "limb-axes", "limb-hox", "lung-branching", "lung-stages", "neural-signals", "neural-tube", "pituitary", "somite"]);
+const PICS=new Set(["brain-vesicles", "endocrine-genes", "endocrine-origins", "gut-regions", "heart-dev", "immune", "kidney", "limb-axes", "limb-hox", "lung-branching", "lung-stages", "mc-abg", "mc-amphi", "mc-buffer", "mc-elements", "mc-glucose", "mc-glycogen", "mc-hb-buffer", "mc-hormones", "mc-lipoprotein", "mc-nucleotide", "mc-osmosis", "mc-protein", "mc-protein-tests", "mc-transport", "neural-signals", "neural-tube", "pituitary", "somite"]);
 const picRe=/^\[\[pic:([a-z0-9-]+)(?:\|(.*?))?\]\]$/;
 function md(t,dy){const L=esc(t||'').split('\n');let h='',ul=false,op=false;const sec=()=>{if(dy&&!op){h+='<section class="entry">';op=true}};const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((#[a-z]-[a-z0-9]+)\)/g,'<a class="tl" data-go="notes" href="$2">$1</a>');
  for(const raw of L){const l=raw.trim();if(/^[-•] /.test(l)){sec();if(!ul){h+='<ul>';ul=true}h+='<li>'+inl(l.slice(2))+'</li>';continue}
