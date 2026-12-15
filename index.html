@@ -137,7 +137,7 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .bb .pic{max-width:100%}
 .notes p{margin:0 0 12px}
 .notes ul{margin:0 0 12px;padding-left:22px}
-.notes li{margin-bottom:4px}
+.notes li{margin-bottom:4px}.entry ul ul,.notes ul ul{margin:4px 0 6px;padding-left:22px}.entry ul ul>li,.notes ul ul>li{list-style:circle}.entry ul ul ul>li,.notes ul ul ul>li{list-style:square}
 .notes a.tl{color:#16181f;font-weight:700;text-decoration:none;background:linear-gradient(104deg,transparent 2%,rgba(255,214,64,.9) 4%,rgba(255,206,50,.75) 96%,transparent 98%) 0 72%/100% 62% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 3px;border-radius:3px}.notes a.tl:hover{background-size:100% 92%}
 .empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mut);background:var(--paper)}
 .empty .btn{margin-top:12px}
@@ -644,15 +644,15 @@ function vFolder(id){const f=S.folders.get(id);if(!f)return notFound();const sub
 
 const PICS=new Set(["brain-vesicles", "endocrine-genes", "endocrine-origins", "gut-regions", "heart-dev", "immune", "kidney", "limb-axes", "limb-hox", "lung-branching", "lung-stages", "mc-abg", "mc-amphi", "mc-buffer", "mc-catechol", "mc-electrophoresis", "mc-elements", "mc-glucose", "mc-glycogen", "mc-hb-buffer", "mc-hormones", "mc-lipoprotein", "mc-nucleotide", "mc-osmosis", "mc-protein", "mc-protein-tests", "mc-titration", "mc-transport", "neural-signals", "neural-tube", "pituitary", "somite"]);const PICB=new Map();fetch('pics/bundle.json?v='+Date.now().toString(36).slice(0,-4)).then(r=>r.ok?r.json():{}).then(o=>{for(const k in o)PICB.set(k,o[k]);if(PICB.size&&typeof schedule==='function')schedule()}).catch(()=>{});
 const picRe=/^\[\[pic:([a-z0-9-]+)(?:\|(.*?))?\]\]$/;
-function md(t,dy){const L=esc(t||'').split('\n');let h='',ul=false,op=false;const sec=()=>{if(dy&&!op){h+='<section class="entry">';op=true}};const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((#[a-z]-[a-z0-9]+)\)/g,'<a class="tl" data-go="notes" href="$2">$1</a>');
- for(const raw of L){const l=raw.trim();if(/^[-•] /.test(l)){sec();if(!ul){h+='<ul>';ul=true}h+='<li>'+inl(l.slice(2))+'</li>';continue}
-  if(ul){h+='</ul>';ul=false}if(!l)continue;
+function md(t,dy){const L=esc(t||'').split('\n');let h='',ul=0,op=false;const sec=()=>{if(dy&&!op){h+='<section class="entry">';op=true}};const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((#[a-z]-[a-z0-9]+)\)/g,'<a class="tl" data-go="notes" href="$2">$1</a>');
+ for(const raw of L){const l=raw.trim();if(/^[-•] /.test(l)){sec();const ind=raw.length-raw.trimStart().length,d=ind>=4?3:ind>=2?2:1;while(ul<d){h+='<ul>';ul++}while(ul>d){h+='</ul>';ul--}h+='<li>'+inl(l.slice(2))+'</li>';continue}
+  while(ul>0){h+='</ul>';ul--}if(!l)continue;
   if(dy&&l.startsWith('# ')){if(op)h+='</section>';op=false}sec();
   const am=l.match(/^\[\[atlas:(ay\d{1,2}-\d{2}a)(?:\|(.*?))?\]\]$/);if(am){h+=`<figure class="pic atlf">${atlBox(am[1])}${am[2]?`<figcaption>${inl(am[2])}</figcaption>`:''}</figure>`;continue}
   const sm=l.match(/^\[\[slide:([a-z]{2}\d{1,2}-\d{2}[a-z])(?:\|(.*?))?\]\]$/);if(sm){h+=`<figure class="pic slide"><a href="slides/${sm[1]}.jpg" target="_blank" rel="noopener" title="Открыть крупно"><img src="slides/${sm[1]}.jpg" alt="${sm[2]||'Рисунок из презентации'}" loading="lazy" decoding="async"></a>${sm[2]?`<figcaption>${inl(sm[2])}</figcaption>`:''}</figure>`;continue}
   const pm=l.match(picRe);if(pm){if(PICB.has(pm[1]))h+=`<figure class="pic"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(PICB.get(pm[1]))}" alt="${pm[2]||'Схема'}" decoding="async" width="740">${pm[2]?`<figcaption>${inl(pm[2])}</figcaption>`:''}</figure>`;else if(PICS.has(pm[1]))h+=`<figure class="pic"><a href="pics/${pm[1]}.svg" target="_blank" rel="noopener" title="Открыть крупно"><img src="pics/${pm[1]}.svg" alt="${pm[2]||'Схема'}" loading="lazy" decoding="async" width="740"></a>${pm[2]?`<figcaption>${inl(pm[2])}</figcaption>`:''}</figure>`;continue}
   if(l.startsWith('## '))h+='<h4>'+inl(l.slice(3))+'</h4>';else if(l.startsWith('# '))h+='<h3>'+inl(l.slice(2))+'</h3>';else if(/^[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ0-9 ,.:;–—()«»\-]{4,90}$/.test(l)&&/[A-ZА-ЯЁ]{3}/.test(l))h+='<p class="caps"><mark class="hl">'+l+'</mark></p>';else h+='<p>'+inl(l)+'</p>'}
- return h+(ul?'</ul>':'')+(op?'</section>':'')}
+ return h+'</ul>'.repeat(ul)+(op?'</section>':'')}
 
 function taskHtml(k,i){const a=S.ans[k.id];let body='',fb='';
  if(k.kind==='choice'){const opts=k.options||[];
