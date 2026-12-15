@@ -1284,8 +1284,8 @@ function atlDraw(c,im){const w=im.width,h=im.height;c.width=w;c.height=h;const x
  const u=S.fb&&S.fb.user||{};const t=(u.email||u.name||'115 пед')+' · только для учёбы';x.save();x.font=`600 ${Math.round(w/36)}px system-ui,sans-serif`;x.translate(w/2,h/2);x.rotate(-0.4);const tw=x.measureText(t).width+w/8;
  for(let yy=-h;yy<h;yy+=w/7)for(let xx=-w-((yy/(w/7))%2?tw/2:0);xx<w;xx+=tw){x.fillStyle='rgba(255,255,255,.22)';x.fillText(t,xx,yy);x.fillStyle='rgba(0,0,0,.16)';x.fillText(t,xx+1,yy+1)}x.restore()}
 function atlLock(first){if(!first)return '<div class="atlph">Фото — для участников группы</div>';const F=S.fb||{},u=F.user;
- const st=F.state!=='on'?'<p class="note">Подключаюсь…</p>':(!u||u.isAnonymous)?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':`<div class="atlrow"><input class="atlcode" placeholder="Код группы" autocomplete="off" aria-label="Код группы"><button class="btn pri" data-act="atl-join">Открыть фото</button></div>`;
- return `<div class="atlock"><b>Фото атласа видны только участникам группы</b><span class="note">Книга защищена авторским правом, поэтому фото открываются после входа через Google и кода группы (код — у старосты/в чате группы). Подписи и функции ниже доступны всем.</span>${st}${ATL.err?`<p class="fb bad">${esc(ATL.err)}</p>`:''}</div>`}
+ const st=F.state!=='on'?'<p class="note">Подключаюсь…</p>':(!u||u.isAnonymous)?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':!ATL.denied?'<p class="note">Открываю фото…</p>':`<div class="atlrow"><input class="atlcode" placeholder="Код группы" autocomplete="off" aria-label="Код группы"><button class="btn pri" data-act="atl-join">Открыть фото</button></div>`;
+ return `<div class="atlock"><b>Фото атласа открываются после входа</b><span class="note">Войди через Google — и все фото препаратов появятся. Подписи и функции ниже доступны и без входа.</span>${st}${ATL.err?`<p class="fb bad">${esc(ATL.err)}</p>`:''}</div>`}
 let atlIO=null;
 function atlFill(){const els=[...document.querySelectorAll('.atl[data-a]:not(.done)')];if(!els.length)return;
  if(S.static&&!ATL.raw){els.forEach((e,i)=>{e.classList.add('done','lk');e.innerHTML=atlLock(i===0)});return}
@@ -1297,7 +1297,7 @@ async function atlOne(e){const c=e.querySelector('canvas');if(!c)return;try{atlD
 async function atlGetKey(){const {FS,db}=S.fb.m;const s=await FS.getDoc(FS.doc(db,'atlas','key'));if(!s.exists()||!s.data().k)throw {code:'nokey'};const k=s.data().k;
  if(k!==ATL.raw){ATL.raw=k;ATL.key=null;atlCache.clear();try{localStorage.setItem('atlK',k)}catch(_){}}ATL.err=''}
 async function atlCheck(){const F=S.fb,u=F&&F.user;if(!S.static||!F.m||!u||u.isAnonymous)return;
- try{await atlGetKey();schedule()}catch(e){if(ATL.raw&&e&&e.code==='permission-denied'){ATL.raw='';ATL.key=null;atlCache.clear();try{localStorage.removeItem('atlK')}catch(_){}schedule()}}}
+ try{await atlGetKey();ATL.denied=false;schedule()}catch(e){ATL.denied=true;if(ATL.raw&&e&&e.code==='permission-denied'){ATL.raw='';ATL.key=null;atlCache.clear();try{localStorage.removeItem('atlK')}catch(_){}}schedule()}}
 async function atlJoin(){const F=S.fb,u=F.user;if(!F.m||!u||u.isAnonymous){fbLogin();return}const inp=$('.atlcode');const code=(inp&&inp.value||'').trim();if(!code){ATL.err='Введи код группы';render();return}
  if(ATL.busy)return;ATL.busy=true;const {FS,db}=F.m;
  try{await FS.setDoc(FS.doc(db,'members',u.uid),{code,email:u.email||'',name:u.name||'',at:Date.now()});await atlGetKey();toast('Фото атласа открыты')}
