@@ -74,7 +74,11 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .lbl::before{content:"";position:absolute;top:-8px;left:12px;width:44px;height:14px;background:rgba(255,255,255,.65);border:1px solid rgba(0,0,0,.08);transform:rotate(-6deg)}
 .cnt{display:flex;flex-wrap:wrap;gap:4px}
 .cnt span{font:600 12px/1 var(--pf);background:var(--ink);color:#fff;padding:4px 6px;border-radius:4px}
-.fstar{position:absolute;right:-10px;top:8px;width:44px;height:44px;transform:rotate(14deg);z-index:2}
+.fstar{position:absolute;right:-12px;top:4px;z-index:2;display:flex;flex-direction:column;align-items:center;transform:rotate(10deg)}
+.fstar .rks,.csstar .rks{width:40px;height:40px;display:block}
+.fstar b,.csstar b{font:800 11px/1.1 var(--tf);background:#16181f;color:#ffd23f;padding:2px 6px;border-radius:6px;white-space:nowrap;margin-top:-4px}
+.csstar{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;align-items:center;transform:rotate(8deg)}
+
 .fadd{display:flex;align-items:center;justify-content:center;aspect-ratio:5/4;border:2px dashed rgba(255,255,255,.7);border-radius:14px;color:#fff;font:700 15px var(--tf);background:rgba(255,255,255,.06);cursor:pointer}
 .fadd:hover{background:rgba(255,255,255,.14)}
 .xrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
@@ -370,7 +374,7 @@ body.lk .top{background:transparent}
 @supports not (inset:0){.fw .back{top:0;right:0;bottom:0;left:0}}
 @media(max-width:980px){.xrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.srow{grid-template-columns:minmax(0,1fr) auto}.srow>div:nth-child(2){grid-column:1/-1;grid-row:2}}
-@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr)}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 14px}.fw .front{padding:8px}.lbl{font-size:12px;padding:5px 7px}.cnt span{font-size:11px}.fstar{width:34px;height:34px}.dots{display:none}}
+@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr)}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 14px}.fw .front{padding:8px}.lbl{font-size:12px;padding:5px 7px}.cnt span{font-size:11px}.fstar .rks{width:32px;height:32px}.dots{display:none}}
 @media(max-width:600px){.sh{grid-template-columns:minmax(0,1fr)}.sh .meta{grid-row:auto;grid-column:1;text-align:left}.bar{margin-left:0}.nb{padding-left:48px}.nb::before{left:34px}.tn{left:-44px;width:30px}.rates .btn{padding:0 6px;font-size:14px}.today svg{width:76px;height:76px}.v-page>.wrap{padding-top:40px}.xt{padding:14px 24px}}
 @media(prefers-reduced-motion:reduce){.flip,.fw .front,.ring,.btn,.xt,.sh,.icw>.ic{transition:none}.flip.enter,.fb.fxin,.xg{animation:none}}
 /* phones: Galaxy Ultra, iPhone 13-17 Pro / Pro Max, Galaxy A56, Poco X7 Pro */
@@ -531,7 +535,9 @@ const isDue=id=>{const s=P.cards[id];return s&&s.due<=today()};
 const isNew=id=>!P.cards[id];
 
 /* data helpers */
-const kids=p=>[...S.folders.values()].filter(f=>(f.parent||'')===p).sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(b.name,'ru'));
+function rkNext(fid){let b=null;for(const [id,v] of S.exams){const m=/^(.+)-(rk[123])$/.exec(id);if(!m||v.same)continue;const n=dateNo(v.date);if(n==null||n<today())continue;let f=S.folders.get(m[1]),ok=false,g=0;while(f&&g++<20){if(f.id===fid){ok=true;break}f=S.folders.get(f.parent||'')}if(ok&&(b==null||n<b.n))b={n,id,key:m[2]}}return b}
+const rkStar=(f,c)=>{const r=rkNext(f.id);if(!r)return '';const d=r.n-today();return `<span class="${c}" title="${esc(EXL[r.key]+' '+(d===0?'сегодня':cd(d)))}">${STAR.replace('{c}','rks').replace('{st}','').replace('{f}','#ffd23f')}<b>${d===0?'РК сегодня':'РК '+cd(d)}</b></span>`};
+const kids=p=>[...S.folders.values()].filter(f=>(f.parent||'')===p).sort((a,b)=>{const ra=rkNext(a.id),rb=rkNext(b.id);if(!!ra!==!!rb)return ra?-1:1;if(ra&&rb&&ra.n!==rb.n)return ra.n-rb.n;return (a.order??99)-(b.order??99)||String(a.name).localeCompare(b.name,'ru')});
 const byTime=(a,b)=>(a.createdAt||0)-(b.createdAt||0);
 const topicsOf=f=>[...S.topics.values()].filter(t=>t.folder===f).sort(byTime);
 const tasksOf=t=>[...S.tasks.values()].filter(x=>x.topic===t).sort(byTime);
@@ -558,7 +564,7 @@ function fail(e){const c=e&&e.code;if(c==='invalid_argument'){S.canWrite=false;t
 
 /* views */
 function folderCard(f){const d=deep(f.id),sub=kids(f.id).length;const lines=[sub?plural(sub,'раздел','раздела','разделов'):'',plural(d.t,'тема','темы','тем'),d.c?plural(d.c,'карточка','карточки','карточек'):''].filter(Boolean);
- return `<a class="fw" href="#f-${esc(f.id)}" style="--c:${col(f)}"><span class="back"></span><span class="sheet"></span><span class="sheet s2"></span><span class="front"><span class="lbl">${esc(f.name)}</span><span class="cnt">${lines.map(l=>`<span>${l}</span>`).join('')}</span></span>${(f.order===2||f.order===6||f.order===3.5)?STAR.replace('{c}','fstar').replace('{st}','').replace('{f}',f.order===6?'#b8f06a':'#ffd23f'):''}</a>`}
+ return `<a class="fw" href="#f-${esc(f.id)}" style="--c:${col(f)}"><span class="back"></span><span class="sheet"></span><span class="sheet s2"></span><span class="front"><span class="lbl">${esc(f.name)}</span><span class="cnt">${lines.map(l=>`<span>${l}</span>`).join('')}</span></span>${rkStar(f,'fstar')}</a>`}
 const addFolderBtn=p=>`<button class="fadd w" data-act="new-folder" data-parent="${esc(p)}">+ Новая папка</button>`;
 
 const K='#16181f';
@@ -595,7 +601,7 @@ function todayPanel(){const all=[...S.cards.keys(),...myAll().map(c=>c.id)];cons
  ${due+nw?`<a class="btn pri" href="#review">Повторить карточки (${due+nw})</a>`:`<span class="note">${all.length?'Все карточки на сегодня повторены.':'Карточек пока нет.'}</span>`}<i class="bdg-bar" aria-hidden="true"></i></div></div></div>`}
 
 function sheetItem(f,i){const d=deep(f.id),sub=kids(f.id).length;const meta=(sub?plural(sub,'раздел','раздела','разделов')+' · ':'')+plural(d.t,'тема','темы','тем');const bg=['#a9d6ff','#ffc2dc','#ffe27a','#c9f59a'][i%4];const rot=[-2,1.5,-1,2.2,-1.6,1,-2.4,1.8][i%8];
- return `<div class="csw" style="--r:${rot}deg"><a class="cs" lang="ru" href="#f-${esc(f.id)}" style="--r:${rot}deg"><span class="cs-pic" style="background:${bg}">${ICON[f.id]||ICON.book}</span><span class="cs-no">${String(i+1).padStart(2,'0')}</span><span class="cs-nm">${esc(f.name)}</span><span class="cs-mt">${meta}</span></a><span class="bc">${SV.clip}</span></div>`}
+ return `<div class="csw" style="--r:${rot}deg"><a class="cs" lang="ru" href="#f-${esc(f.id)}" style="--r:${rot}deg"><span class="cs-pic" style="background:${bg}">${ICON[f.id]||ICON.book}</span><span class="cs-no">${String(i+1).padStart(2,'0')}</span><span class="cs-nm">${esc(f.name)}</span><span class="cs-mt">${meta}</span>${rkStar(f,'csstar')}</a><span class="bc">${SV.clip}</span></div>`}
 
 function vHome(){const top=kids('');
  let items;if(!top.length)items=S.state==='ready'?`<div class="empty">Пока нет ни одной папки.<br>${S.canWrite?'<button class="btn pri w" data-act="new-folder" data-parent="">Создать первую папку</button>':''}</div>`:'<p class="note" style="color:#fff">Загружаю папки…</p>';

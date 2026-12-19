@@ -68,7 +68,11 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .lbl::before{content:"";position:absolute;top:-8px;left:12px;width:44px;height:14px;background:rgba(255,255,255,.65);border:1px solid rgba(0,0,0,.08);transform:rotate(-6deg)}
 .cnt{display:flex;flex-wrap:wrap;gap:4px}
 .cnt span{font:600 12px/1 var(--pf);background:var(--ink);color:#fff;padding:4px 6px;border-radius:4px}
-.fstar{position:absolute;right:-10px;top:8px;width:44px;height:44px;transform:rotate(14deg);z-index:2}
+.fstar{position:absolute;right:-12px;top:4px;z-index:2;display:flex;flex-direction:column;align-items:center;transform:rotate(10deg)}
+.fstar .rks,.csstar .rks{width:40px;height:40px;display:block}
+.fstar b,.csstar b{font:800 11px/1.1 var(--tf);background:#16181f;color:#ffd23f;padding:2px 6px;border-radius:6px;white-space:nowrap;margin-top:-4px}
+.csstar{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;align-items:center;transform:rotate(8deg)}
+
 .fadd{display:flex;align-items:center;justify-content:center;aspect-ratio:5/4;border:2px dashed rgba(255,255,255,.7);border-radius:14px;color:#fff;font:700 15px var(--tf);background:rgba(255,255,255,.06);cursor:pointer}
 .fadd:hover{background:rgba(255,255,255,.14)}
 .xrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
@@ -364,7 +368,7 @@ body.lk .top{background:transparent}
 @supports not (inset:0){.fw .back{top:0;right:0;bottom:0;left:0}}
 @media(max-width:980px){.xrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.srow{grid-template-columns:minmax(0,1fr) auto}.srow>div:nth-child(2){grid-column:1/-1;grid-row:2}}
-@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr)}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 14px}.fw .front{padding:8px}.lbl{font-size:12px;padding:5px 7px}.cnt span{font-size:11px}.fstar{width:34px;height:34px}.dots{display:none}}
+@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr)}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 14px}.fw .front{padding:8px}.lbl{font-size:12px;padding:5px 7px}.cnt span{font-size:11px}.fstar .rks{width:32px;height:32px}.dots{display:none}}
 @media(max-width:600px){.sh{grid-template-columns:minmax(0,1fr)}.sh .meta{grid-row:auto;grid-column:1;text-align:left}.bar{margin-left:0}.nb{padding-left:48px}.nb::before{left:34px}.tn{left:-44px;width:30px}.rates .btn{padding:0 6px;font-size:14px}.today svg{width:76px;height:76px}.v-page>.wrap{padding-top:40px}.xt{padding:14px 24px}}
 @media(prefers-reduced-motion:reduce){.flip,.fw .front,.ring,.btn,.xt,.sh,.icw>.ic{transition:none}.flip.enter,.fb.fxin,.xg{animation:none}}
 /* phones: Galaxy Ultra, iPhone 13-17 Pro / Pro Max, Galaxy A56, Poco X7 Pro */
