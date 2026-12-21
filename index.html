@@ -428,7 +428,7 @@ h1{font-size:26px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
 .atl.big.zm{align-items:flex-start}.atl.big.zm canvas{max-width:none;max-height:none;width:200%;cursor:zoom-out}
 .atlx{position:fixed;top:8px;right:10px;z-index:100;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#16181f;color:#fff;font:700 18px/1 system-ui;cursor:pointer}
 .atlleg{color:#f3f3f3;max-width:760px;width:100%;padding:12px 6px 0;font-size:15px;line-height:1.45;flex:none}.atlleg b,.atlleg strong{color:#ffd23f}.atlleg ul{margin:6px 0 0 18px;padding:0}.atlleg li{margin:3px 0}.atlleg a{color:#9cc4ff}
-.atlhint{opacity:.6;font-size:13px;margin-top:10px}body.noscroll{overflow:hidden}.atlph{padding:14px;border:2px dashed var(--ink);border-radius:10px;font-size:.9rem;opacity:.75}.atlock{display:flex;flex-direction:column;gap:8px;padding:14px;border:2px solid var(--ink);border-radius:12px;background:var(--card,transparent)}.atlrow{display:flex;gap:8px;flex-wrap:wrap}.atlcode{flex:1;min-width:140px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit;background:transparent;color:inherit}
+.atlhint{opacity:.6;font-size:13px;margin-top:10px}body.noscroll{overflow:hidden}.atlph{padding:14px;border:2px dashed var(--ink);border-radius:10px;font-size:.9rem;opacity:.75}.atlock{display:flex;flex-direction:column;gap:8px;padding:14px;border:2px solid var(--ink);border-radius:12px;background:var(--card,transparent)}.atlrow{display:flex;gap:8px;flex-wrap:wrap}.wbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;font-size:14px}.whist{border:2px solid var(--ink);border-radius:12px;padding:12px;margin:8px 0 14px;background:#fffdf6;font-size:14px}.whist ol{margin:8px 0 10px 18px;padding:0}.whist li{margin:6px 0}.grpbox{margin-top:14px;border-top:2px dashed var(--ink);padding-top:12px}.grpl{margin:8px 0 0 16px;padding:0}.grpl li{margin:4px 0}.atlcode{flex:1;min-width:140px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit;background:transparent;color:inherit}
 .qimg{display:block;max-width:100%;max-height:420px;margin:6px 0 10px;border-radius:10px;border:2px solid var(--ink)}
 .qnav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 0 14px}
 .qnav::-webkit-scrollbar{display:none}
@@ -561,9 +561,9 @@ function schedList(key){const rows=[...S.exams].filter(([id,v])=>id.endsWith('-'
 const crumbs=(fid,extra)=>`<nav class="crumbs"><a href="#">Все папки</a>${pathOf(fid).map(f=>` / <a href="#f-${esc(f.id)}">${esc(f.name)}</a>`).join('')}${extra?' / '+esc(extra):''}</nav>`;
 
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
-async function put(col,id,data){if(!S.db){toast('Хранилище недоступно, изменения не сохранены');throw 0}
+async function put(col,id,data){if(S.static)return wikiPut(col,id,data,false);if(!S.db){toast('Хранилище недоступно, изменения не сохранены');throw 0}
  try{await S.db.doc(col+'/'+id).set(data)}catch(e){fail(e);throw e}}
-async function del(col,id){try{await S.db.doc(col+'/'+id).delete()}catch(e){fail(e);throw e}}
+async function del(col,id){if(S.static)return wikiPut(col,id,null,true);try{await S.db.doc(col+'/'+id).delete()}catch(e){fail(e);throw e}}
 function fail(e){const c=e&&e.code;if(c==='invalid_argument'){S.canWrite=false;toast('У тебя доступ только для чтения');render()}else if(c==='quota_exceeded')toast('Место в хранилище закончилось, удалите старые материалы');else toast('Не получилось сохранить, попробуй ещё раз')}
 
 /* views */
@@ -651,7 +651,7 @@ function vFolder(id){const f=S.folders.get(id);if(!f)return notFound();const sub
   return `<a class="sh" href="#t-${esc(t.id)}"><h3>${esc(t.title)}</h3><p>${esc(String(t.notes||'').replace(/[#*\-]/g,' ').slice(0,180))||'Конспекта пока нет'}</p><div class="meta">${statusChip(topicStatus(t.id),t.id)}<br>${plural(ks.length,'задание','задания','заданий')}<br>${plural(cs.length,'карточка','карточки','карточек')}${tot?`<div class="bar" title="Пройдено ${pc}%"><i style="width:${pc}%"></i></div>`:''}</div></a>`}).join('')}</div>`
   :`<div class="empty">В этой папке пока нет тем.${S.canWrite?`<br><button class="btn pri w" data-act="new-topic" data-folder="${esc(id)}">Добавить первую тему</button>`:''}</div>`;
  return `<div class="wrap">${crumbs(f.parent||'')}<div class="head"><h1><span class="chip" style="--c:${col(f)}"></span>${esc(f.name)}</h1><div class="acts w"><button class="btn pri" data-act="new-topic" data-folder="${esc(id)}">+ Тема</button><button class="btn" data-act="new-folder" data-parent="${esc(id)}">+ Раздел</button><button class="btn ghost" data-act="edit-folder" data-id="${esc(id)}">Изменить папку</button></div></div>
- ${sub.length?`<div class="sec"><div class="shelf">${sub.map(folderCard).join('')}</div></div>`:''}
+ ${wikiBar('folders',id,f)}${sub.length?`<div class="sec"><div class="shelf">${sub.map(folderCard).join('')}</div></div>`:''}
  <div class="sec">${sub.length?'<h2>Темы</h2>':''}${list}</div></div>`}
 
 const PICS=new Set(["brain-vesicles", "endocrine-genes", "endocrine-origins", "gut-regions", "heart-dev", "immune", "kidney", "limb-axes", "limb-hox", "lung-branching", "lung-stages", "mc-abg", "mc-amphi", "mc-buffer", "mc-catechol", "mc-electrophoresis", "mc-elements", "mc-glucose", "mc-glycogen", "mc-hb-buffer", "mc-hormones", "mc-lipoprotein", "mc-nucleotide", "mc-osmosis", "mc-protein", "mc-protein-tests", "mc-titration", "mc-transport", "neural-signals", "neural-tube", "pituitary", "somite"]);const PICB=new Map();fetch('pics/bundle.json?v='+Date.now().toString(36).slice(0,-4)).then(r=>r.ok?r.json():{}).then(o=>{for(const k in o)PICB.set(k,o[k]);if(PICB.size&&typeof schedule==='function')schedule()}).catch(()=>{});
@@ -689,7 +689,7 @@ function vTopic(id){const t=S.topics.get(id);if(!t)return notFound();const ks=ta
  const nav=(top)=>`<nav class="tnav${top?'':' bot'}" aria-label="Навигация по темам"><a class="btn sm" href="#f-${esc(t.folder)}">← ${top?'Назад к темам':'Все темы'}${fo?': '+esc(cut(fo.name,40)):''}</a>${pv?`<a class="btn sm ghost" href="#t-${esc(pv.id)}" title="${esc(pv.title)}">‹ Предыдущая</a>`:''}${nx?`<a class="btn sm ${top?'ghost':'pri'}" href="#t-${esc(nx.id)}" title="${esc(nx.title)}">Следующая ›</a>`:''}</nav>`;
  return `<div class="wrap">${crumbs(t.folder)}${nav(1)}<div class="head"><div><h1>${esc(t.title)}</h1><div class="tags">${(t.exams||[]).filter(k=>EXL[k]).map(k=>`<a class="tag" href="#x-${k}">${EXL[k]}</a>`).join('')}${statusChip(st,id)}${er?`<a class="tag errtag" href="#mistakes">ошибок: ${er}</a>`:''}</div></div>
  <div class="acts"><button class="btn sm ${P.fav[id]?'pri':''}" data-act="fav" data-id="${esc(id)}" aria-pressed="${!!P.fav[id]}">${P.fav[id]?'★ В избранном':'☆ В избранное'}</button><a class="btn sm" href="#e-t.${esc(id)}">⚡ Экспресс</a><label class="stsel">Статус<select data-st="${esc(id)}"><option value="auto">авто (по ответам)</option>${STS.map(x=>`<option ${P.st[id]===x?'selected':''}>${x}</option>`).join('')}</select></label><button class="btn sm ghost w" data-act="edit-topic" data-id="${esc(id)}">Изменить тему</button></div></div>
- <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-act="tab" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div class="pane">${pane}</div>${nav(0)}</div>`}
+ ${wikiBar('topics',id,t)}<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-act="tab" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div class="pane">${pane}</div>${nav(0)}</div>`}
 
 function buildQueue(key,o){const cs=o.cs;const due=cs.filter(c=>isDue(c.id)).sort((a,b)=>P.cards[a.id].due-P.cards[b.id].due);let nw=cs.filter(c=>isNew(c.id));if(!o.all)nw=nw.slice(0,NEW_PER_DAY);let ids=[...due,...nw].map(c=>c.id);if(o.all&&!ids.length)ids=cs.map(c=>c.id);S.rv={key,ids,i:0,flip:false,n:0,back:o.back,label:o.label}}
 function vReview(key,mk){if(S.state!=='ready'&&!S.cards.size)return '<div class="wrap"><p class="note">Загружаю карточки…</p></div>';
@@ -1264,24 +1264,55 @@ async function fbInit(){if(S.fb.state!=='off')return;S.fb.state='load';const G='
  try{const [AP,AU,FS]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-auth.js'),import(G+'firebase-firestore.js')]);
   const app=AP.initializeApp(FB);const auth=AU.getAuth(app);const db=FS.getFirestore(app);S.fb.m={AU,FS,auth,db};
   AU.onAuthStateChanged(auth,async u=>{if(!u){try{await AU.signInAnonymously(auth)}catch(e){S.fb.state='err';S.fb.err=e&&e.code||'auth';schedule()}return}
-   S.fb.user={uid:u.uid,isAnonymous:u.isAnonymous,name:u.displayName||'',email:u.email||''};await fbPull(u.uid);S.fb.state='on';
+   S.fb.user={uid:u.uid,isAnonymous:u.isAnonymous,name:u.displayName||'',email:u.email||''};S.canWrite=!u.isAnonymous;await fbPull(u.uid);S.fb.state='on';if(!S.wsub)S.wsub=FS.onSnapshot(FS.collection(db,'wiki'),sn=>{S.wiki=new Map(sn.docs.map(d=>[d.id,d.data()]));wikiApply();schedule()},()=>{});
    pRef={set:o=>FS.setDoc(FS.doc(db,'progress',u.uid),{data:JSON.stringify(o),at:Date.now(),v:1})};saveP();schedule();atlCheck()})}
  catch(e){S.fb.state='err';S.fb.err='load';schedule()}}
 async function fbPull(uid){const {FS,db}=S.fb.m;try{const s=await FS.getDoc(FS.doc(db,'progress',uid));if(s.exists()){const r=JSON.parse(s.data().data||'{}');mergeP(r);fixP();saveLocal()}S.fb.err=''}catch(e){S.fb.err=e&&e.code||'read'}}
 async function fbLogin(){const m=S.fb.m;if(!m)return;const {AU,auth}=m;const prov=new AU.GoogleAuthProvider();
  try{if(auth.currentUser&&auth.currentUser.isAnonymous){const r=await AU.linkWithPopup(auth.currentUser,prov);const cr=AU.GoogleAuthProvider.credentialFromResult(r);if(cr){try{await AU.signInWithCredential(auth,cr)}catch(_){}}}else await AU.signInWithPopup(auth,prov);
-  const u=auth.currentUser;S.fb.user={uid:u.uid,isAnonymous:u.isAnonymous,name:u.displayName||'',email:u.email||''};toast('Вход выполнен, прогресс сохраняется в твой аккаунт');render();atlCheck()}
+  const u=auth.currentUser;S.fb.user={uid:u.uid,isAnonymous:u.isAnonymous,name:u.displayName||'',email:u.email||''};S.canWrite=!u.isAnonymous;S.grp=null;toast('Вход выполнен: прогресс сохраняется, и ты можешь вносить правки');render();atlCheck()}
  catch(e){const c=e&&e.code;
   if(c==='auth/credential-already-in-use'||c==='auth/email-already-in-use'){const cr=AU.GoogleAuthProvider.credentialFromError(e);if(cr){try{await AU.signInWithCredential(auth,cr);toast('Вход выполнен, прогресс с этого устройства объединён с аккаунтом')}catch(x){toast('Не получилось войти, попробуй ещё раз')}}}
   else if(c==='auth/popup-blocked')toast('Браузер заблокировал окно входа — разреши всплывающие окна для сайта');
   else if(c==='auth/unauthorized-domain')toast('Этот адрес сайта не добавлен в Firebase (Authorized domains)');
   else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Не получилось войти: '+(c||'ошибка'))}}
-async function fbLogout(){const m=S.fb.m;if(!m)return;await flushP();pRef=null;S.fb.user=null;S.fb.state='load';await m.AU.signOut(m.auth);toast('Ты вышла из аккаунта. Прогресс на этом устройстве остался')}
+async function fbLogout(){const m=S.fb.m;if(!m)return;await flushP();pRef=null;S.fb.user=null;S.fb.state='load';S.canWrite=false;S.grp=null;await m.AU.signOut(m.auth);toast('Ты вышла из аккаунта. Прогресс на этом устройстве остался')}
+/* общие правки участников (статичный сайт): Firestore wiki/{col__id} + история версий */
+const ADMIN='jensrotskaya0101@gmail.com';S.wiki=new Map();S.hist=null;
+const isAdmin=()=>{const u=S.fb&&S.fb.user;return !!(u&&!u.isAnonymous&&(u.email||'').toLowerCase()===ADMIN)};
+function wikiApply(){if(!S.base)return;for(const c of COLS)S[c]=new Map(S.base[c]);
+ for(const w of S.wiki.values()){if(!w||!COLS.includes(w.col)||w.reset)continue;if(w.del){S[w.col].delete(w.id);continue}if(w.data)S[w.col].set(w.id,{...w.data,id:w.id,_w:{n:w.name||'',at:w.at||0}})}}
+async function wikiPut(col,id,data,isDel){const F=S.fb,u=F&&F.user;if(!F||!F.m||!u||u.isAnonymous){toast('Войди через Google в кабинете, чтобы вносить правки');throw 0}
+ const {FS,db}=F.m;const key=col+'__'+id;const clean=data?JSON.parse(JSON.stringify(data,(k,v)=>k==='_w'||k==='id'?undefined:v)):null;
+ const rec={col,id,data:clean,del:!!isDel,reset:false,uid:u.uid,name:u.name||u.email||'участник',at:Date.now()};
+ try{await FS.addDoc(FS.collection(db,'wiki',key,'hist'),rec);await FS.setDoc(FS.doc(db,'wiki',key),rec);S.wiki.set(key,rec);wikiApply();schedule()}
+ catch(e){toast(e&&e.code==='permission-denied'?'Нет прав на правку: проверь правила Firestore':'Правка не сохранилась: '+(e&&e.code||'нет сети'));throw e}}
+async function wikiHist(col,id){const {FS,db}=S.fb.m;const key=col+'__'+id;S.hist={key,col,id,items:null};render();
+ try{const q=await FS.getDocs(FS.query(FS.collection(db,'wiki',key,'hist'),FS.orderBy('at','desc'),FS.limit(30)));S.hist.items=q.docs.map(d=>({hid:d.id,...d.data()}))}catch(e){S.hist.items=[];S.hist.err=e&&e.code||'ошибка'}render()}
+async function wikiRestore(hid){const h=S.hist;if(!h)return;const it=(h.items||[]).find(x=>x.hid===hid);if(!it)return;await wikiPut(h.col,h.id,it.data,it.del);toast('Версия восстановлена');wikiHist(h.col,h.id)}
+async function wikiReset(){const h=S.hist;if(!h)return;const F=S.fb,u=F.user;const {FS,db}=F.m;const rec={col:h.col,id:h.id,data:null,del:false,reset:true,uid:u.uid,name:u.name||u.email||'участник',at:Date.now()};
+ try{await FS.addDoc(FS.collection(db,'wiki',h.key,'hist'),rec);await FS.setDoc(FS.doc(db,'wiki',h.key),rec);S.wiki.set(h.key,rec);wikiApply();toast('Вернула исходный вариант');wikiHist(h.col,h.id)}catch(e){toast('Не получилось: '+(e&&e.code||'нет сети'))}}
+function wikiBar(col,id,obj){if(!S.static)return '';const w=obj&&obj._w;const u=S.fb&&S.fb.user;const can=u&&!u.isAnonymous;
+ const h=S.hist&&S.hist.key===col+'__'+id?S.hist:null;
+ let s=`<div class="wbar">${w?`<span>✏️ Изменено: ${esc(w.n)}, ${esc(new Date(w.at).toLocaleDateString('ru-RU'))}</span>`:''}${can?`<button class="btn sm ghost" data-act="wiki-hist" data-col="${col}" data-id="${esc(id)}">История правок</button>`:'<span class="note">Войди через Google в кабинете — и сможешь править этот материал.</span>'}</div>`;
+ if(h){s+=`<div class="whist"><b>История правок</b>${h.items==null?'<p class="note">Загружаю…</p>':!h.items.length?`<p class="note">${h.err?'Не получилось загрузить: '+esc(h.err):'Правок ещё не было — это исходный текст.'}</p>`:'<ol>'+h.items.map(x=>`<li>${esc(new Date(x.at).toLocaleString('ru-RU'))} — ${esc(x.name||'')} ${x.reset?'(вернул исходный)':x.del?'(удалил)':''} <button class="btn sm ghost" data-act="wiki-restore" data-h="${esc(x.hid)}">Вернуть эту версию</button></li>`).join('')+'</ol>'}${S.base&&S.base[col]&&S.base[col].has(id)?'<button class="btn sm" data-act="wiki-reset">Вернуть исходный текст сайта</button>':''} <button class="btn sm ghost" data-act="wiki-hide">Скрыть</button></div>`}
+ return s}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="wiki-"]');if(!b)return;const a=b.dataset.act;
+ if(a==='wiki-hist')wikiHist(b.dataset.col,b.dataset.id);else if(a==='wiki-restore')wikiRestore(b.dataset.h);else if(a==='wiki-reset')wikiReset();else if(a==='wiki-hide'){S.hist=null;render()}
+ else if(a==='wiki-addgrp')grpAdd();else if(a==='wiki-delgrp')grpDel(b.dataset.e)});
+/* группа для фото атласа: group/{email}, управляет админ */
+S.grp=null;
+async function grpLoad(){if(!isAdmin())return;const {FS,db}=S.fb.m;try{const q=await FS.getDocs(FS.collection(db,'group'));S.grp=q.docs.map(d=>d.id).sort()}catch(e){S.grp=[];S.grpErr=e&&e.code}schedule()}
+async function grpAdd(){const inp=$('.grpin');const list=((inp&&inp.value)||'').toLowerCase().split(/[\s,;]+/).filter(x=>/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(x));if(!list.length){toast('Впиши почту, например name@gmail.com');return}
+ const {FS,db}=S.fb.m;try{for(const m of list)await FS.setDoc(FS.doc(db,'group',m),{at:Date.now()});toast('Добавлено: '+list.length);if(inp)inp.value='';grpLoad()}catch(e){toast('Не получилось: '+(e&&e.code||'ошибка'))}}
+async function grpDel(m){const {FS,db}=S.fb.m;try{await FS.deleteDoc(FS.doc(db,'group',m));grpLoad()}catch(e){toast('Не получилось: '+(e&&e.code||'ошибка'))}}
+function grpBox(){if(!isAdmin())return '';if(S.grp==null){grpLoad();return '<p class="note">Загружаю список группы…</p>'}
+ return `<div class="grpbox"><b>Кто видит фото атласа</b><p class="note">Фото атласа открываются только почтам из этого списка (и тебе). Впиши одну или несколько почт через пробел или запятую.</p><div class="atlrow"><input class="atlcode grpin" placeholder="name@gmail.com" autocomplete="off" aria-label="Почта"><button class="btn pri" data-act="wiki-addgrp">Добавить</button></div>${S.grpErr?`<p class="fb bad">Список не загрузился: ${esc(S.grpErr)}</p>`:''}<ul class="grpl">${S.grp.map(m=>`<li>${esc(m)} <button class="btn sm ghost" data-act="wiki-delgrp" data-e="${esc(m)}">убрать</button></li>`).join('')||'<li class="note">Пока никого нет</li>'}</ul></div>`}
 function fbBox(){if(!S.static)return '';const F=S.fb;
  if(F.state==='err')return `<p class="fb bad">Облачное сохранение сейчас недоступно (${esc(F.err)}). Прогресс хранится только в этом браузере.</p>`;
  if(F.state!=='on')return '<p class="note">Подключаю облачное сохранение…</p>';
  const u=F.user||{};return `<div class="genbox"><div><b>${u.isAnonymous?'Прогресс сохраняется в облаке анонимно':'Ты вошла как '+esc(u.name||u.email)}</b><span class="note">${u.isAnonymous?'Регистрация не нужна, но без входа прогресс привязан к этому браузеру. Войди через Google, чтобы видеть его на всех устройствах.':'Прогресс общий для всех устройств, где ты вошла через этот Google-аккаунт.'}${F.err?' Последняя загрузка не удалась: '+esc(F.err)+'.':''}</span></div>
- ${u.isAnonymous?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':'<button class="btn" data-act="fb-out">Выйти</button>'}</div>`}
+ ${u.isAnonymous?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':'<button class="btn" data-act="fb-out">Выйти</button>'}</div>${u.isAnonymous?'':'<p class="note">Ты можешь править конспекты, добавлять темы, папки, тесты и карточки — изменения сразу видят все. Каждая правка сохраняется в истории, её можно вернуть.</p>'}${grpBox()}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='fb-in')fbLogin();else if(b.dataset.act==='fb-out')fbLogout()});
 /* atlas: закрытые фото (на открытом сайте — шифр AES-GCM, ключ выдаёт Firestore участникам группы) */
 const ATL={raw:'',key:null,err:'',busy:false};const ATL_BASE='atlas/';
@@ -1302,7 +1333,7 @@ function atlDraw(c,im){const w=im.width,h=im.height;c.width=w;c.height=h;const x
  const u=S.fb&&S.fb.user||{};const t=(u.email||u.name||'115 пед')+' · для учёбы';const fs=Math.max(11,Math.round(w/52));x.save();x.font=`600 ${fs}px system-ui,sans-serif`;const tw=x.measureText(t).width,pd=fs*.45;
  x.fillStyle='rgba(0,0,0,.38)';x.fillRect(w-tw-pd*3,h-fs-pd*2.6,tw+pd*2,fs+pd*1.6);x.fillStyle='rgba(255,255,255,.85)';x.textBaseline='top';x.fillText(t,w-tw-pd*2,h-fs-pd*1.8);x.restore()}
 function atlLock(first){if(!first)return '<div class="atlph">Фото — для участников группы</div>';const F=S.fb||{},u=F.user;
- const st=F.state!=='on'?'<p class="note">Подключаюсь…</p>':(!u||u.isAnonymous)?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':!ATL.denied?'<p class="note">Открываю фото…</p>':`<p class="fb bad">${esc(ATL.why==='permission-denied'?'Firebase не отдаёт ключ фото: в Firestore не опубликованы правила доступа (вкладка Rules).':ATL.why==='nokey'?'В Firestore нет ключа фото: нужен документ atlas → key с полем k.':'Не получилось связаться с Firebase ('+(ATL.why||'ошибка сети')+').')}</p><p class="note">Вход: ${esc(u.email||u.name||'аккаунт Google')}</p><div class="atlrow">${ATL.why==='permission-denied'?'<button class="btn pri" data-act="atl-relogin">Перезайти через Google</button>':''}<button class="btn" data-act="atl-retry">Проверить ещё раз</button></div>`;
+ const st=F.state!=='on'?'<p class="note">Подключаюсь…</p>':(!u||u.isAnonymous)?'<button class="btn pri" data-act="fb-in">Войти через Google</button>':!ATL.denied?'<p class="note">Открываю фото…</p>':`<p class="fb bad">${esc(ATL.why==='permission-denied'?'Фото атласа открыты только для группы. Попроси Анжелину добавить твою почту — ' + (u.email||''):ATL.why==='nokey'?'В Firestore нет ключа фото: нужен документ atlas → key с полем k.':'Не получилось связаться с Firebase ('+(ATL.why||'ошибка сети')+').')}</p><p class="note">Вход: ${esc(u.email||u.name||'аккаунт Google')}</p><div class="atlrow">${ATL.why==='permission-denied'?'<button class="btn pri" data-act="atl-relogin">Перезайти через Google</button>':''}<button class="btn" data-act="atl-retry">Проверить ещё раз</button></div>`;
  return `<div class="atlock"><b>Фото атласа открываются после входа</b><span class="note">Войди через Google — и все фото препаратов появятся. Подписи и функции ниже доступны и без входа.</span>${st}${ATL.err?`<p class="fb bad">${esc(ATL.err)}</p>`:''}</div>`}
 let atlIO=null;
 function atlFill(){const els=[...document.querySelectorAll('.atl[data-a]:not(.done)')];if(!els.length)return;
@@ -1337,7 +1368,7 @@ addEventListener('online',()=>{if(pRef)flushP()});
 
 /* boot */
 render();
-(async()=>{const db=await window.claude?.use?.('db');if(!db){if(!window.claude){try{const r=await fetch('data.json');const D=await r.json();for(const c of COLS)S[c]=new Map(Object.entries(D[c]||{}).map(([id,v])=>[id,{...v,id}]));S.state='ready';S.canWrite=false;S.static=true;fbInit()}catch(e){S.state='nodb'}}else S.state='nodb';render();return}S.db=db;
+(async()=>{const db=await window.claude?.use?.('db');if(!db){if(!window.claude){try{const r=await fetch('data.json');const D=await r.json();for(const c of COLS)S[c]=new Map(Object.entries(D[c]||{}).map(([id,v])=>[id,{...v,id}]));S.base={};for(const c of COLS)S.base[c]=new Map(S[c]);S.state='ready';S.canWrite=false;S.static=true;fbInit()}catch(e){S.state='nodb'}}else S.state='nodb';render();return}S.db=db;
  const timer=setTimeout(()=>{if(S.state!=='ready'){S.state='slow';render()}},10000);
  for(const c of COLS){db.collection(c).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,{...d.data(),id:d.id}));S[c]=m;if(!snap.metadata.fromCache)S.ready[c]=true;if(COLS.every(k=>S.ready[k])){S.state='ready';clearTimeout(timer)}schedule()},
   err=>{S.ready[c]=true;if(COLS.every(k=>S.ready[k])){S.state='ready';clearTimeout(timer)}toast('Часть данных не загрузилась');schedule()})}
