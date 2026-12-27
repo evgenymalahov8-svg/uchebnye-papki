@@ -647,6 +647,7 @@ function vPractice(key,fid){const f=S.folders.get(fid);if(!f||!EXL[key])return n
  <div class="study sec"><b>${an.length===ks.length&&ks.length?'Результат: '+pc+'% ('+ok+' из '+ks.length+')':'Отвечено '+an.length+' из '+ks.length+', верно '+ok}</b>${an.length?`<button class="btn" data-act="reset-test" data-ids="${esc(ks.map(k=>k.id).join(','))}">Пройти заново</button>`:''}</div>
  <div class="pane">${ks.length?`<div class="nb">${ks.map(taskHtml).join('')}</div>`:'<div class="empty">В отмеченных темах пока нет заданий.</div>'}</div></div>`}
 
+const sesSoon=fid=>{const e=S.exams.get(fid+'-ses');const n=e&&dateNo(e.date);return n!=null&&n>=today()&&n-today()<=14};
 const rkTitle=t=>/рубежн|^рк|^тк|\bрк[-\s]?\d|\bтк[-\s]?\d|вопросы рк|ответы.*рк/i.test(t.title||'');
 function rkBox(fid){const r=rkNext(fid);if(!r)return '';const xf=r.id.replace(/-rk[123]$/,''),F=S.folders.get(xf);if(!F)return '';const ex=S.exams.get(r.id)||{},d=r.n-today();
  const ts=topicsOf(xf).filter(t=>(t.exams||[]).includes(r.key)).sort((a,b)=>(rkTitle(b)-rkTitle(a))||((a.createdAt||0)-(b.createdAt||0)));
@@ -659,6 +660,7 @@ function rkBox(fid){const r=rkNext(fid);if(!r)return '';const xf=r.id.replace(/-
  </section>`}
 function vFolder(id){const f=S.folders.get(id);if(!f)return notFound();const sub=kids(id),rk0=rkNext(id);let tp=topicsOf(id);
  if(rk0)tp=[...tp].sort((a,b)=>{const A=(a.exams||[]).includes(rk0.key),B=(b.exams||[]).includes(rk0.key);return ((B&&rkTitle(b))-(A&&rkTitle(a)))||(B-A)});
+ else if(sesSoon(id)){const s=t=>((t.exams||[]).includes('ses')&&/экзамен|билет/i.test(t.title||''))?1:0;tp=[...tp].sort((a,b)=>(s(b)-s(a))||(s(a)&&s(b)?(b.createdAt||0)-(a.createdAt||0):0))}
  const list=tp.length?`<div class="sheets">${tp.map(t=>{const ks=tasksOf(t.id),cs=cardsOf(t.id),dn=ks.filter(k=>P.tasks[k.id]).length,lr=cs.filter(c=>P.cards[c.id]).length,tot=ks.length+cs.length,pc=tot?Math.round((dn+lr)/tot*100):0;
   return `<a class="sh" href="#t-${esc(t.id)}"><h3>${esc(t.title)}</h3><p>${esc(String(t.notes||'').replace(/[#*\-]/g,' ').slice(0,180))||'Конспекта пока нет'}</p><div class="meta">${statusChip(topicStatus(t.id),t.id)}<br>${plural(ks.length,'задание','задания','заданий')}<br>${plural(cs.length,'карточка','карточки','карточек')}${tot?`<div class="bar" title="Пройдено ${pc}%"><i style="width:${pc}%"></i></div>`:''}</div></a>`}).join('')}</div>`
   :`<div class="empty">В этой папке пока нет тем.${S.canWrite?`<br><button class="btn pri w" data-act="new-topic" data-folder="${esc(id)}">Добавить первую тему</button>`:''}</div>`;
