@@ -647,7 +647,7 @@ function vPractice(key,fid){const f=S.folders.get(fid);if(!f||!EXL[key])return n
  <div class="study sec"><b>${an.length===ks.length&&ks.length?'Результат: '+pc+'% ('+ok+' из '+ks.length+')':'Отвечено '+an.length+' из '+ks.length+', верно '+ok}</b>${an.length?`<button class="btn" data-act="reset-test" data-ids="${esc(ks.map(k=>k.id).join(','))}">Пройти заново</button>`:''}</div>
  <div class="pane">${ks.length?`<div class="nb">${ks.map(taskHtml).join('')}</div>`:'<div class="empty">В отмеченных темах пока нет заданий.</div>'}</div></div>`}
 
-const sesSoon=fid=>{const e=S.exams.get(fid+'-ses');const n=e&&dateNo(e.date);return n!=null&&n>=today()&&n-today()<=14};
+const sesSoon=fid=>{let f=S.folders.get(fid),g=0;while(f&&g++<20){const e=S.exams.get(f.id+'-ses');const n=e&&dateNo(e.date);if(n!=null)return n>=today()&&n-today()<=14;f=S.folders.get(f.parent||'')}return false};
 const rkTitle=t=>/рубежн|^рк|^тк|\bрк[-\s]?\d|\bтк[-\s]?\d|вопросы рк|ответы.*рк/i.test(t.title||'');
 function rkBox(fid){const r=rkNext(fid);if(!r)return '';const xf=r.id.replace(/-rk[123]$/,''),F=S.folders.get(xf);if(!F)return '';const ex=S.exams.get(r.id)||{},d=r.n-today();
  const ts=topicsOf(xf).filter(t=>(t.exams||[]).includes(r.key)).sort((a,b)=>(rkTitle(b)-rkTitle(a))||((a.createdAt||0)-(b.createdAt||0)));
