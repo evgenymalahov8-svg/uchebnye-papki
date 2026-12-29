@@ -617,7 +617,7 @@ function sesHome(){const nowM=new Date().getHours()*60+new Date().getMinutes(),t
   const nm=e.subject||(F&&F.name)||fid;const when=new Date(dateNo2ts(e.date)).toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
   return `<div class="sescard${d<=1?' hot':''}"><div class="sesd"><b>${d===0?'Сегодня':d===1?'Завтра':esc(cd(d))}</b><span>${esc(when)}${e.time?', '+esc(e.time):''}</span></div><h3>${esc(nm)}</h3>${e.form||e.place?`<p class="note">${esc([e.form,e.place].filter(Boolean).join(' · '))}</p>`:''}
   ${ts.length?`<ol class="xl">${ts.map(t=>`<li><a href="#t-${esc(t.id)}">${esc(t.title)}</a></li>`).join('')}</ol>`:'<p class="note">Материалы к экзамену пока не добавлены.</p>'}
-  ${F?`<div class="acts"><a class="btn" href="#f-${esc(fid)}">Открыть папку</a></div>`:''}</div>`};
+  ${F?(()=>{const xt=exTopics('ses',fid),nk=xt.reduce((q,t)=>q+tasksOf(t.id).length,0),nc=xt.reduce((q,t)=>q+cardsOf(t.id).length,0);return `<div class="acts">${nk?`<a class="btn pri" href="#p-ses-${esc(fid)}">Тест (${nk})</a>`:''}${nc?`<a class="btn" href="#c-ses-${esc(fid)}">Карточки (${nc})</a>`:''}<a class="btn" href="#f-${esc(fid)}">Открыть папку</a></div>`})():''}</div>`};
  return `<section class="sec seshome" id="session"><h2 class="ctitle">Сессия: ближайшие экзамены <i>›››</i></h2><div class="sesgrid">${L.map(card).join('')}</div></section>`}
 function vHome(){const top=kids('');
  let items;if(!top.length)items=S.state==='ready'?`<div class="empty">Пока нет ни одной папки.<br>${S.canWrite?'<button class="btn pri w" data-act="new-folder" data-parent="">Создать первую папку</button>':''}</div>`:'<p class="note" style="color:#fff">Загружаю папки…</p>';
@@ -653,10 +653,11 @@ function vExam(key){const l=EXL[key];if(!l)return notFound();const fs=exFolders(
  return `<div class="wrap"><nav class="crumbs"><a href="#">Все папки</a> / Подготовка</nav><h1>${l}</h1><p class="note">Здесь собраны темы, отмеченные для этого контроля. Чтобы добавить тему, открой её, нажми «Изменить тему» и отметь «${l}».</p>
  ${schedList(key)}<div class="sec">${fs.length?'<h2>Что учить</h2>':''}${groups||'<div class="empty">Пока ни одна тема не отмечена для этого контроля.</div>'}</div>${untagged.length?`<p class="note sec">Пока без отмеченных тем: ${untagged.map(esc).join(', ')}.</p>`:''}</div>`}
 
-function vPractice(key,fid){const f=S.folders.get(fid);if(!f||!EXL[key])return notFound();const ks=exTopics(key,fid).flatMap(t=>tasksOf(t.id));
+const hstr=x=>{let h=2166136261;for(const ch of String(x)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};const shufBy=(arr,seed)=>arr.map(x=>[hstr(x.id+'|'+seed),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+function vPractice(key,fid){const f=S.folders.get(fid);if(!f||!EXL[key])return notFound();S.seed=S.seed||{};const sk=key+'-'+fid;if(!S.seed[sk])S.seed[sk]=Math.random().toString(36).slice(2);const ks=shufBy(exTopics(key,fid).flatMap(t=>tasksOf(t.id)),S.seed[sk]);
  const an=ks.filter(k=>S.ans[k.id]),ok=an.filter(k=>k.kind==='choice'?S.ans[k.id].j===k.correct:S.ans[k.id].ok).length,pc=ks.length?Math.round(ok/ks.length*100):0;
  return `<div class="wrap"><nav class="crumbs"><a href="#">Все папки</a> / <a href="#x-${key}">${EXL[key]}</a></nav><h1>Тест: ${esc(f.name)}</h1>
- <div class="study sec"><b>${an.length===ks.length&&ks.length?'Результат: '+pc+'% ('+ok+' из '+ks.length+')':'Отвечено '+an.length+' из '+ks.length+', верно '+ok}</b>${an.length?`<button class="btn" data-act="reset-test" data-ids="${esc(ks.map(k=>k.id).join(','))}">Пройти заново</button>`:''}</div>
+ <div class="study sec"><b>${an.length===ks.length&&ks.length?'Результат: '+pc+'% ('+ok+' из '+ks.length+')':'Отвечено '+an.length+' из '+ks.length+', верно '+ok}</b>${an.length?`<button class="btn" data-act="reset-test" data-ids="${esc(ks.map(k=>k.id).join(','))}">Пройти заново</button>`:''}<button class="btn" data-act="reshuf" data-k="${esc(sk)}" data-ids="${esc(ks.map(k=>k.id).join(','))}">🔀 Перемешать вопросы</button></div>
  <div class="pane">${ks.length?`<div class="nb">${ks.map(taskHtml).join('')}</div>`:'<div class="empty">В отмеченных темах пока нет заданий.</div>'}</div></div>`}
 
 const sesSoon=fid=>{let f=S.folders.get(fid),g=0;while(f&&g++<20){const e=S.exams.get(f.id+'-ses');const n=e&&dateNo(e.date);if(n!=null)return n>=today()&&n-today()<=14;f=S.folders.get(f.parent||'')}return false};
@@ -717,7 +718,7 @@ function vTopic(id){const t=S.topics.get(id);if(!t)return notFound();const ks=ta
  <div class="acts"><button class="btn sm ${P.fav[id]?'pri':''}" data-act="fav" data-id="${esc(id)}" aria-pressed="${!!P.fav[id]}">${P.fav[id]?'★ В избранном':'☆ В избранное'}</button><a class="btn sm" href="#e-t.${esc(id)}">⚡ Экспресс</a><label class="stsel">Статус<select data-st="${esc(id)}"><option value="auto">авто (по ответам)</option>${STS.map(x=>`<option ${P.st[id]===x?'selected':''}>${x}</option>`).join('')}</select></label><button class="btn sm ghost w" data-act="edit-topic" data-id="${esc(id)}">Изменить тему</button></div></div>
  ${wikiBar('topics',id,t)}${filesBox('topics',id)}<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-act="tab" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div class="pane">${pane}</div>${nav(0)}</div>`}
 
-function buildQueue(key,o){const cs=o.cs;const due=cs.filter(c=>isDue(c.id)).sort((a,b)=>P.cards[a.id].due-P.cards[b.id].due);let nw=cs.filter(c=>isNew(c.id));if(!o.all)nw=nw.slice(0,NEW_PER_DAY);let ids=[...due,...nw].map(c=>c.id);if(o.all&&!ids.length)ids=cs.map(c=>c.id);S.rv={key,ids,i:0,flip:false,n:0,back:o.back,label:o.label}}
+function buildQueue(key,o){const cs=o.cs;const due=cs.filter(c=>isDue(c.id)).sort((a,b)=>P.cards[a.id].due-P.cards[b.id].due);let nw=cs.filter(c=>isNew(c.id));for(let i=nw.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[nw[i],nw[j]]=[nw[j],nw[i]]}if(!o.all)nw=nw.slice(0,NEW_PER_DAY);let ids=[...due,...nw].map(c=>c.id);if(o.all&&!ids.length)ids=cs.map(c=>c.id);S.rv={key,ids,i:0,flip:false,n:0,back:o.back,label:o.label}}
 function vReview(key,mk){if(S.state!=='ready'&&!S.cards.size)return '<div class="wrap"><p class="note">Загружаю карточки…</p></div>';
  if(!S.rv||S.rv.key!==key)buildQueue(key,mk());const R=S.rv;
  const head=`<div class="rvtop"><a class="btn sm ghost" href="${esc(R.back)}">← ${esc(R.label)}</a><span>${R.i<R.ids.length?(R.i+1)+' из '+R.ids.length:''}</span></div>`;
@@ -803,6 +804,7 @@ document.addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(
  else if(a==='pick'){const k=getTask(d.id),j=+d.j;S.ans[d.id]={j};if(!k.ai){logAns(j===k.correct,'k:'+d.id,k.topic);if(S.ex)S.ex.log.push({id:d.id,ok:j===k.correct,t:k.topic})}S.fx=d.id;if(j===k.correct&&!P.tasks[d.id]){P.tasks[d.id]=1;bump();saveP()}render()}
  else if(a==='retry'){delete S.ans[d.id];render()}
  else if(a==='reset-test'){for(const id of d.ids.split(','))delete S.ans[id];render();scrollTo(0,0)}
+ else if(a==='reshuf'){S.seed=S.seed||{};S.seed[d.k]=Math.random().toString(36).slice(2);for(const id of d.ids.split(','))delete S.ans[id];render();scrollTo(0,0)}
  else if(a==='credit'){S.ans[d.id].ok=true;{const e=P.err['k:'+d.id],c=P.cnt[today()];if(e&&e.n===1&&!e.ok)delete P.err['k:'+d.id];else if(e){e.n=Math.max(1,e.n-1)}if(c&&c.bad){c.bad--;c.ok++}saveP()}if(!P.tasks[d.id]){P.tasks[d.id]=1;bump();saveP()}render()}
  else if(a==='flip')flipCard();
  else if(a==='fc'){if(!e.target.closest('[data-act="edit-card"]'))b.classList.toggle('on')}
