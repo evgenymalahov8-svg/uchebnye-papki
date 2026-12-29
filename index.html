@@ -161,6 +161,7 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .fb.ok{background:var(--okbg);color:var(--ok)}
 .fb.bad{background:var(--badbg);color:var(--bad)}
 .fb .acts{margin-top:8px}
+.fb p{margin:0 0 6px}.fb .fbh{font-weight:700}.fb .fbw,.fb .fbo{color:var(--ink);line-height:1.45}.fb .fbo{margin-top:4px}.fb .fbo summary{cursor:pointer;font-weight:600;color:var(--ink)}.fb .fbo ul{margin:6px 0 0;padding-left:18px}.fb .fbo li{margin:3px 0}
 .tfoot{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:8px}
 .deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:16px}
 .ic{background:#fff repeating-linear-gradient(#fff 0 27px,var(--grid) 27px 28px);background-position:0 34px;border:2px solid var(--ink);border-top:6px solid var(--margin);border-radius:6px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px;min-height:140px;box-shadow:0 3px 0 var(--ink)}
@@ -699,10 +700,13 @@ function md(t,dy){const L=esc(t||'').split('\n');let h='',ul=0,op=false;const se
   if(l.startsWith('## '))h+='<h4>'+inl(l.slice(3))+'</h4>';else if(l.startsWith('# '))h+='<h3>'+inl(l.slice(2))+'</h3>';else if(/^[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ0-9 ,.:;–—()«»\-]{4,90}$/.test(l)&&/[A-ZА-ЯЁ]{3}/.test(l))h+='<p class="caps"><mark class="hl">'+l+'</mark></p>';else h+='<p>'+inl(l)+'</p>'}
  return h+'</ul>'.repeat(ul)+(op?'</section>':'')}
 
+function fbChoice(k,a){const o=k.options||[],ok=a.j===k.correct,ch=o[a.j],rt=o[k.correct],W=k.why||{};
+ const oth=o.filter((x,j)=>j!==k.correct&&(ok||j!==a.j)&&W[x]);
+ return `<div class="fb ${ok?'ok':'bad'}" data-fx="${esc(k.id)}"><p class="fbh">${ok?'✅ Верно!':'❌ Неверно.'}</p>${ok?'':`<p class="fbw">Твой ответ: «${esc(ch)}»${W[ch]?' — '+esc(W[ch]):''}</p><p class="fbw">Правильный ответ: <b>${esc(rt)}</b></p>`}${k.explain?`<p class="fbw"><b>Почему:</b> ${esc(k.explain)}</p>`:''}${oth.length?`<details class="fbo"><summary>${ok?'Почему не другие варианты':'Остальные варианты'}</summary><ul>${oth.map(x=>`<li><b>${esc(x)}</b> — ${esc(W[x])}</li>`).join('')}</ul></details>`:''}`}
 function taskHtml(k,i){const a=S.ans[k.id];let body='',fb='';
  if(k.kind==='choice'){const opts=k.options||[];
   body=`<div class="opts">${opts.map((o,j)=>{let c='';if(a){if(j===k.correct)c='ok';else if(j===a.j)c='bad'}return `<button class="opt ${c}" data-act="pick" data-id="${esc(k.id)}" data-j="${j}" ${a?'disabled':''}>${esc(o)}</button>`}).join('')}</div>`;
-  if(a)fb=`<div class="fb ${a.j===k.correct?'ok':'bad'}" data-fx="${esc(k.id)}">${a.j===k.correct?'Верно!':'Не совсем. Правильный ответ отмечен зелёным.'}${k.explain?' '+esc(k.explain):''}<div class="acts"><button class="btn sm" data-act="retry" data-id="${esc(k.id)}">Решить заново</button></div></div>`}
+  if(a)fb=fbChoice(k,a)+`<div class="acts"><button class="btn sm" data-act="retry" data-id="${esc(k.id)}">Решить заново</button></div></div>`}
  else{body=a?`<p class="note">Твой ответ: ${esc(a.text||'—')}</p>`:`<form class="open" data-id="${esc(k.id)}"><input id="ans-${esc(k.id)}" placeholder="Твой ответ" autocomplete="off"><button class="btn">Проверить</button></form>`;
   if(a)fb=`<div class="fb ${a.ok?'ok':'bad'}" data-fx="${esc(k.id)}">${a.ok?'Верно!':'Сверь с ответом:'} <b>${esc(k.answer)}</b>${k.explain?'<br>'+esc(k.explain):''}<div class="acts">${a.ok?'':`<button class="btn sm" data-act="credit" data-id="${esc(k.id)}">Мой ответ по смыслу такой же</button>`}<button class="btn sm" data-act="retry" data-id="${esc(k.id)}">Решить заново</button></div></div>`}
  return `<article class="task"><div class="tn">№${i+1}</div><p class="q">${esc(k.q)}</p>${k.img?(/^ay/.test(k.img)?atlBox(k.img,'qimg'):`<img class="qimg" src="slides/${esc(k.img)}.jpg" alt="Фото препарата" loading="lazy">`):''}${body}${fb}${k.ai?'':`<div class="tfoot w"><button class="btn sm ghost" data-act="edit-task" data-id="${esc(k.id)}">Изменить</button></div>`}</article>`}
@@ -1077,12 +1081,23 @@ function vMine(t){const id=t.id,n=P.note[id]||{},hl=P.hl[id]||[],my=P.my[id]||[]
 function cardDrills(t){const cs=cardsOf(t.id).filter(c=>c.back&&c.back.length<260);if(cs.length<4)return '';const D=S.dr&&S.dr.t===t.id?S.dr:null;
  let h=`<h3 class="sec" style="margin:26px 0 10px">Тренажёр по карточкам</h3><p class="note">Задания собираются из карточек темы, поэтому правильный ответ всегда точный.</p><div class="acts"><button class="btn" data-act="dr-new" data-id="${esc(t.id)}" data-k="match">Сопоставление</button><button class="btn" data-act="dr-new" data-id="${esc(t.id)}" data-k="tf">Верно / неверно</button></div>`;
  if(!D)return h;
- if(D.k==='match'){h+=`<div class="drill">${D.items.map((it,i)=>{const r=D.done?(D.sel[i]===it.ok?'ok':'bad'):'';return `<div class="mrow ${r}"><b>${esc(it.front)}</b><select data-dr="${i}" ${D.done?'disabled':''} aria-label="Ответ для: ${esc(it.front)}"><option value="">— выбери —</option>${D.opts.map((o,j)=>`<option value="${j}" ${String(D.sel[i])===String(j)?'selected':''}>${esc(cut(o,110))}</option>`).join('')}</select>${D.done&&r==='bad'?`<span class="note">Правильно: ${esc(D.opts[it.ok])}</span>`:''}</div>`}).join('')}
+ if(D.k==='match'){h+=`<div class="drill"><p class="note">${D.opts.length>D.items.length?`Вариантов ответа больше, чем вопросов: ${D.opts.length-D.items.length} лишних. `:''}Слова из вопросов в ответах скрыты (…), так что угадать по совпадению не получится.</p>${D.items.map((it,i)=>{const r=D.done?(D.sel[i]===it.ok?'ok':'bad'):'';return `<div class="mrow ${r}"><b>${esc(it.front)}</b><select data-dr="${i}" ${D.done?'disabled':''} aria-label="Ответ для: ${esc(it.front)}"><option value="">— выбери —</option>${D.opts.map((o,j)=>`<option value="${j}" ${String(D.sel[i])===String(j)?'selected':''}>${esc(cut(o,110))}</option>`).join('')}</select>${D.done&&r==='bad'?`<span class="note">Правильно: ${esc((D.full||D.opts)[it.ok])}</span>`:''}</div>`}).join('')}
   ${D.done?`<p class="fb ${D.score===D.items.length?'ok':'bad'}">Верно ${D.score} из ${D.items.length}.</p>`:`<button class="btn pri" data-act="dr-check">Проверить</button>`}</div>`}
  else{h+=`<div class="drill">${D.items.map((it,i)=>{const a=D.sel[i];const r=a==null?'':(a===it.ok?'ok':'bad');return `<div class="mrow ${r}"><span><b>${esc(it.front)}</b> — ${esc(it.back)}</span><span class="acts">${a==null?`<button class="btn sm" data-act="dr-tf" data-i="${i}" data-v="1">Верно</button><button class="btn sm" data-act="dr-tf" data-i="${i}" data-v="0">Неверно</button>`:`<span class="note">${r==='ok'?'Правильно.':'Ошибка.'} ${it.ok?'Утверждение верное.':'На самом деле: '+esc(it.real)}</span>`}</span></div>`}).join('')}</div>`}
  return h}
+const DRSTOP=new Set(['котор','такое','назыв','относ','являе','какой','какая','какие','каким','каков','автор','всего','может','между','через','после','более','также','только','почему','чтобы','этого','своей','своих','одной','одного']);
+const drStems=t=>(String(t).toLowerCase().match(/[a-zа-яёәғқңөұүһі]+/g)||[]).filter(w=>w.length>=5).map(w=>w.slice(0,5)).filter(w=>!DRSTOP.has(w));
+const drMask=(t,st)=>String(t).replace(/\s*\(Билет №[^)]*\)\s*$/,'').replace(/[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]+/g,w=>w.length>=5&&st.has(w.toLowerCase().slice(0,5))?'…':w);
 function drNew(id,k){const cs=shuffle(cardsOf(id).filter(c=>c.back&&c.back.length<260));
- if(k==='match'){const it=cs.slice(0,Math.min(5,cs.length));const opts=shuffle(it.map(c=>c.back));S.dr={t:id,k,items:it.map(c=>({front:c.front,ok:opts.indexOf(c.back),id:c.id})),opts,sel:{},done:false}}
+ if(k==='match'){const L=c=>c.back.length;const seed=cs[0];
+  const near=cs.slice(1).sort((x,y)=>Math.abs(L(x)-L(seed))-Math.abs(L(y)-L(seed)));
+  const it=shuffle([seed,...near.slice(0,Math.min(4,near.length))]);
+  let ext=near.slice(4).filter(c=>!it.some(x=>x.back===c.back));
+  if(ext.length<3){const t=S.topics.get(id);const sib=t?[...S.topics.values()].filter(x=>x.id!==id&&x.folder===t.folder):[];ext=ext.concat(shuffle(sib.flatMap(x=>cardsOf(x.id))).filter(c=>c.back&&c.back.length<260&&!it.some(x=>x.back===c.back)))}
+  ext=ext.sort((x,y)=>Math.abs(L(x)-L(seed))-Math.abs(L(y)-L(seed))).slice(0,3);
+  const st=new Set(it.flatMap(c=>drStems(c.front)));
+  const full=shuffle([...new Set([...it.map(c=>c.back),...ext.map(c=>c.back)])]);
+  S.dr={t:id,k,items:it.map(c=>({front:c.front,ok:full.indexOf(c.back),id:c.id})),opts:full.map(o=>drMask(o,st)),full,sel:{},done:false}}
  else{const it=cs.slice(0,Math.min(8,cs.length)).map((c,i,a)=>{const truth=Math.random()<.5;const other=cs.find(x=>x.id!==c.id&&x.back!==c.back);return truth||!other?{front:c.front,back:c.back,ok:1,id:c.id}:{front:c.front,back:other.back,ok:0,real:c.back,id:c.id}});S.dr={t:id,k,items:it,sel:{}}}}
 
 /* экспресс-подготовка */
@@ -1204,7 +1219,7 @@ function vSimRes(){const R=S.sim;const G=simGrade(R);const ok=G.filter(g=>g.ok).
  <div class="kpis"><div><b>${ok} из ${G.length}</b><span>верно</span></div><div><b>${G.length-ok-un}</b><span>ошибок</span></div><div><b>${un}</b><span>без ответа</span></div><div><b>${fmtSec(time)}</b><span>из ${fmtSec(R.dur)}</span></div></div>
  <section class="sec"><h2>По темам</h2><ul class="tl">${[...byT].map(([id,x])=>`<li><a href="#t-${esc(id)}">${esc(S.topics.get(id)?.title||id)}</a>: ${x.ok} из ${x.n} (${Math.round(x.ok/x.n*100)}%)</li>`).join('')}</ul></section>
  <section class="sec"><h2>Рекомендации</h2><ul class="rec">${weak.map(([id])=>`<li>Тема «${esc(S.topics.get(id)?.title||'')}» ниже 70% — <a href="#t-${esc(id)}" data-go="notes">перечитай конспект</a> и пройди <a href="#e-t.${esc(id)}-10">экспресс на 10 мин</a>.</li>`).join('')}${un?'<li>Не на все вопросы хватило ответа — потренируйся ещё раз с тем же временем.</li>':''}${G.length-ok-un?`<li>Ошибки добавлены в <a href="#mistakes">«Работу над ошибками»</a>.</li>`:''}${pc>=85?'<li>Хороший результат. Закрепи карточками в «Повторить сегодня».</li>':''}</ul></section>
- <section class="sec"><h2>Разбор</h2><div class="nb">${G.map((g,i)=>`<article class="task"><div class="tn">№${i+1}</div><p class="q">${esc(g.k.q)}</p><div class="fb ${g.ok?'ok':'bad'}">${g.ok?'Верно.':g.a==null?'Нет ответа.':'Твой ответ: '+esc(g.k.kind==='choice'?(g.k.options||[])[g.a.j]:g.a.text)+'.'} ${g.ok?'':'Правильно: <b>'+esc(g.k.kind==='choice'?(g.k.options||[])[g.k.correct]:g.k.answer)+'</b>.'} ${esc(g.k.explain||'')}</div></article>`).join('')}</div></section>
+ <section class="sec"><h2>Разбор</h2><div class="nb">${G.map((g,i)=>`<article class="task"><div class="tn">№${i+1}</div><p class="q">${esc(g.k.q)}</p>${g.k.kind==='choice'&&g.a!=null?fbChoice(g.k,g.a)+'</div>':`<div class="fb ${g.ok?'ok':'bad'}">${g.ok?'Верно.':g.a==null?'Нет ответа.':'Твой ответ: '+esc(g.k.kind==='choice'?(g.k.options||[])[g.a.j]:g.a.text)+'.'} ${g.ok?'':'Правильно: <b>'+esc(g.k.kind==='choice'?(g.k.options||[])[g.k.correct]:g.k.answer)+'</b>.'} ${esc(g.k.explain||'')}</div>`}</article>`).join('')}</div></section>
  <div class="acts"><button class="btn pri" data-act="sim-new">Новая симуляция</button><button class="btn" data-act="sim-repeat">Повторить с теми же вопросами</button></div></div>`}
 
 /* план подготовки к сессии */

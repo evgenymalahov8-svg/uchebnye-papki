@@ -155,6 +155,7 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .fb.ok{background:var(--okbg);color:var(--ok)}
 .fb.bad{background:var(--badbg);color:var(--bad)}
 .fb .acts{margin-top:8px}
+.fb p{margin:0 0 6px}.fb .fbh{font-weight:700}.fb .fbw,.fb .fbo{color:var(--ink);line-height:1.45}.fb .fbo{margin-top:4px}.fb .fbo summary{cursor:pointer;font-weight:600;color:var(--ink)}.fb .fbo ul{margin:6px 0 0;padding-left:18px}.fb .fbo li{margin:3px 0}
 .tfoot{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:8px}
 .deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:16px}
 .ic{background:#fff repeating-linear-gradient(#fff 0 27px,var(--grid) 27px 28px);background-position:0 34px;border:2px solid var(--ink);border-top:6px solid var(--margin);border-radius:6px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px;min-height:140px;box-shadow:0 3px 0 var(--ink)}
